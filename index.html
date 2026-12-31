@@ -557,7 +557,8 @@
     transition: opacity 0.25s ease;
   }
   .armed-dot.on {
-    opacity: 0.45;
+    display: none;
+    opacity: 0;
   }
 
   /* ---- Secret Settings Sheet ---- */
@@ -1517,8 +1518,7 @@
   function render() {
     calcShell.className = `calc-shell skin-${prefs.skin} theme-${prefs.theme}` + (state.justEvaluated ? ' is-result' : '');
 
-    const isArmed = state.magicStatus === 'armed' || state.magicStatus === 'revealing';
-    armedDot.classList.toggle('on', isArmed);
+    if (armedDot) armedDot.classList.remove('on');
 
     // Operator buttons flash on press (:active) and immediately return to orange (no sticky white state)
     keypadEl.querySelectorAll('.key.op').forEach(btn => {

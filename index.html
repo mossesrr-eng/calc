@@ -1640,19 +1640,9 @@
     handleBackspace();
   });
 
-  // ---- Hint Toast ----
+  // ---- Hint Toast (disabled on launch for 100% stealth) ----
   const hintToast = document.getElementById('hintToast');
   let hintTimer = null;
-  const hintHiddenPref = readPref('hideHint', '0') === '1';
-
-  if (!hintHiddenPref) {
-    setTimeout(() => {
-      hintToast.classList.add('show');
-      hintTimer = setTimeout(() => {
-        hintToast.classList.remove('show');
-      }, 4800);
-    }, 350);
-  }
 
   hintToast.addEventListener('click', () => {
     if (hintTimer) clearTimeout(hintTimer);

@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="계산기">
+<meta name="theme-color" content="#010101">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>계산기</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --text: #ffffff;
+    --text-muted: #8e8e93;
+    --btn-num: #333333;
+    --btn-num-active: #5a5a5c;
+    --btn-num-text: #ffffff;
+    --btn-fn: #a5a5a5;
+    --btn-fn-active: #d4d4d2;
+    --btn-fn-text: #000000;
+    --btn-op: #ff9f0a;
+    --btn-op-active: #ffc15e;
+    --btn-op-text: #ffffff;
+    --accent: #ff9f0a;
+    --divider: rgba(255,255,255,0.12);
+    --glass-bg: rgba(255,255,255,0.12);
+    --glass-border: rgba(255,255,255,0.18);
+    --glass-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.04);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    touch-action: manipulation;
+  }
+
+  .stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    background: var(--bg);
+  }
+
+  .calc-shell {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: var(--bg);
+    padding-top: 2px;
+    padding-bottom: 62px;
+    padding-left: calc(env(safe-area-inset-left, 0px) + 16px);
+    padding-right: calc(env(safe-area-inset-right, 0px) + 16px);
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  @media (min-width: 560px) {
+    .stage {
+      background: #0d0d0f;
+      align-items: center;
+      padding: 20px;
+    }
+    .calc-shell {
+      width: 400px;
+      height: min(830px, 94vh);
+      border-radius: 44px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.09);
+      padding: 24px 18px 22px;
+    }
+  }
+
+  /* ---- Themes ---- */
+  /* iOS 26 Dark (Liquid Glass) — matched to real iPhone screenshot */
+  .skin-ios.theme-dark {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --text: #ffffff;
+    --text-muted: #98989f;
+    --btn-num: #323234;
+    --btn-num-active: #626266;
+    --btn-num-text: #ffffff;
+    --btn-fn: #5c5c5e;
+    --btn-fn-active: #8e8e93;
+    --btn-fn-text: #ffffff;
+    --btn-op: #ff9f0a;
+    --btn-op-active: #ffc468;
+    --btn-op-text: #ffffff;
+    --accent: #ff9f0a;
+    --divider: rgba(255,255,255,0.12);
+    --glass-bg: rgba(40, 40, 43, 0.82);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-shadow: inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(255,255,255,0.03);
+  }
+
+  /* iOS 26 Light (Liquid Glass) */
+  .skin-ios.theme-light {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --text: #000000;
+    --text-muted: #6e6e73;
+    --btn-num: rgba(255, 255, 255, 0.92);
+    --btn-num-active: rgba(226, 226, 232, 0.98);
+    --btn-num-text: #000000;
+    --btn-fn: rgba(212, 212, 218, 0.92);
+    --btn-fn-active: rgba(186, 186, 194, 0.98);
+    --btn-fn-text: #000000;
+    --btn-op: #ff9f0a;
+    --btn-op-active: #ffc15e;
+    --btn-op-text: #ffffff;
+    --accent: #ff9f0a;
+    --divider: rgba(0,0,0,0.08);
+    --glass-bg: rgba(255, 255, 255, 0.78);
+    --glass-border: rgba(0, 0, 0, 0.08);
+    --glass-shadow: 0 2px 10px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+  }
+
+  /* Galaxy One UI Dark */
+  .skin-galaxy.theme-dark {
+    --bg: #010101;
+    --surface: #1c1c1e;
+    --text: #f5f5f5;
+    --text-muted: #8a8a8f;
+    --btn-num: #1c1c1e;
+    --btn-num-active: #3a3a3e;
+    --btn-num-text: #f2f2f2;
+    --btn-fn: #1c1c1e;
+    --btn-fn-active: #3a3a3e;
+    --btn-fn-text: #3fd08b;
+    --btn-op: #1c1c1e;
+    --btn-op-active: #2e3d35;
+    --btn-op-text: #3fd08b;
+    --accent: #3fd08b;
+    --divider: rgba(255,255,255,0.12);
+  }
+
+  /* Galaxy One UI Light */
+  .skin-galaxy.theme-light {
+    --bg: #fcfcfc;
+    --surface: #f0f0f3;
+    --text: #111111;
+    --text-muted: #75757a;
+    --btn-num: #f4f4f6;
+    --btn-num-active: #e0e0e5;
+    --btn-num-text: #111111;
+    --btn-fn: #f4f4f6;
+    --btn-fn-active: #e0e0e5;
+    --btn-fn-text: #1ea866;
+    --btn-op: #f4f4f6;
+    --btn-op-active: #dff4e9;
+    --btn-op-text: #1ea866;
+    --accent: #1ea866;
+    --divider: rgba(0,0,0,0.08);
+  }
+
+  /* ---- iOS 26 Floating Liquid Glass Top Bar ---- */
+  .ios-topbar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 2px 4px;
+    z-index: 5;
+  }
+  .skin-ios .ios-topbar {
+    display: flex;
+  }
+
+  .ios-glass-pill {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 0.75px solid rgba(255, 255, 255, 0.2);
+    background: #1a1a1c;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .theme-light .ios-glass-pill {
+    background: #ffffff;
+    border: 0.75px solid rgba(0, 0, 0, 0.1);
+    color: #000000;
+  }
+  .ios-glass-pill:active {
+    background: #2e2e30;
+  }
+  .ios-glass-pill svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+    shape-rendering: geometricPrecision;
+  }
+
+  /* ---- Subtle first-time hint toast ---- */
+  .hint-toast {
+    position: absolute;
+    top: calc(var(--safe-top) + 60px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-6px);
+    background: rgba(34, 34, 38, 0.94);
+    color: #f5f5f7;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 15px;
+    border-radius: 999px;
+    white-space: nowrap;
+    max-width: calc(100% - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.34);
+    border: 1px solid rgba(255,255,255,0.14);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+    z-index: 30;
+  }
+  .hint-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  /* ---- Display ---- */
+  .display {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    padding: 16px 8px 18px;
+    min-height: 0;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .skin-ios .display {
+    padding: 12px 1px 13px;
+    overflow: hidden;
+  }
+
+  .skin-galaxy .display {
+    padding: 20px 10px 12px;
+    justify-content: flex-end;
+  }
+
+  .scroll-line {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    text-align: right;
+  }
+  .scroll-line.has-left-overflow {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 100%);
+  }
+  .scroll-line::-webkit-scrollbar {
+    display: none;
+  }
+
+  .expr-line {
+    width: 100%;
+    text-align: right;
+    color: var(--text-muted);
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1.25;
+    min-height: 36px;
+    white-space: nowrap;
+    font-variant-numeric: proportional-nums;
+    margin-bottom: 2px;
+    transition: font-size 0.15s ease;
+  }
+
+  .skin-galaxy .expr-line {
+    color: var(--text);
+    font-size: 38px;
+    font-weight: 400;
+    min-height: 48px;
+    margin-bottom: auto;
+    padding-top: 24px;
+    text-align: right;
+    white-space: normal;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+  }
+
+  .skin-galaxy .expr-line .op-accent {
+    color: var(--accent);
+    margin: 0 2px;
+  }
+
+  .main-line {
+    width: 100%;
+    text-align: right;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    font-size: 66px;
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    font-variant-numeric: proportional-nums;
+    white-space: nowrap;
+    -webkit-font-smoothing: antialiased;
+    transform: translateZ(0);
+  }
+
+  .expr-line.eq-in {
+    animation: iosExprUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+  @keyframes iosExprUp {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .skin-galaxy .main-line {
+    font-size: 34px;
+    font-weight: 400;
+    color: var(--text-muted);
+    min-height: 42px;
+    margin-bottom: 8px;
+  }
+
+  .skin-galaxy.is-result .expr-line {
+    color: var(--accent);
+    font-size: 52px;
+    font-weight: 400;
+  }
+
+  .skin-galaxy.is-result .main-line {
+    color: var(--text-muted);
+    font-size: 20px;
+  }
+
+  /* ---- Galaxy toolbar ---- */
+  .galaxy-toolbar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 6px 14px;
+    border-bottom: 1px solid var(--divider);
+    margin-bottom: 14px;
+  }
+
+  .skin-galaxy .galaxy-toolbar {
+    display: flex;
+  }
+
+  .galaxy-tools-left {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .tool-icon-btn {
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .tool-icon-btn:active {
+    background: var(--btn-num-active);
+  }
+  .tool-icon-btn.backspace-btn {
+    color: var(--accent);
+  }
+  .tool-icon-btn:disabled {
+    opacity: 0.35;
+  }
+
+  /* ---- Keypad ---- */
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 8px;
+    row-gap: 8.5px;
+    width: 100%;
+    padding-bottom: 0;
+  }
+
+  .skin-galaxy .keypad {
+    gap: 11px;
+  }
+
+  .key {
+    aspect-ratio: 1 / 1;
+    border: none;
+    border-radius: 50%;
+    font-size: 40px;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    font-variant-numeric: proportional-nums;
+    transition: background-color 0.26s ease-out, transform 0.12s ease-out, color 0.16s ease, box-shadow 0.2s ease;
+    -webkit-touch-callout: none;
+  }
+
+  .key:active,
+  .key.pressed {
+    transition: background-color 0.03s linear, transform 0.06s linear;
+    transform: scale(0.975);
+  }
+
+  /* iOS 26 Liquid Glass circular key styling */
+  .skin-ios .key {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -1px 0 rgba(255,255,255,0.03);
+    border: 0.5px solid rgba(255,255,255,0.07);
+  }
+  .skin-ios.theme-light .key.num,
+  .skin-ios.theme-light .key.fn {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.9);
+    border: 0.5px solid rgba(0,0,0,0.05);
+  }
+
+  .key.num {
+    background: var(--btn-num);
+    color: var(--btn-num-text);
+  }
+  .key.num:active,
+  .key.num.pressed {
+    background: var(--btn-num-active);
+  }
+
+  .key.fn {
+    background: var(--btn-fn);
+    color: var(--btn-fn-text);
+    font-size: 34px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  .key.fn:active,
+  .key.fn.pressed {
+    background: var(--btn-fn-active);
+  }
+
+  .key.op {
+    background: var(--btn-op);
+    color: var(--btn-op-text);
+    font-size: 44px;
+    font-weight: 400;
+    padding-bottom: 2px;
+  }
+  .skin-ios .key.op {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.34), inset 0 -1px 0 rgba(0,0,0,0.08);
+    border: 0.5px solid rgba(255,255,255,0.2);
+  }
+  .key.op:active,
+  .key.op.pressed {
+    background: var(--btn-op-active);
+  }
+
+  .skin-ios .key.op.active-op {
+    background: #ffffff;
+    color: #ff9f0a;
+  }
+  .skin-ios.theme-light .key.op.active-op {
+    background: #1c1c1e;
+    color: #ff9f0a;
+  }
+
+  .skin-galaxy .key {
+    font-size: 30px;
+    font-weight: 400;
+  }
+
+  .skin-galaxy .key.clear-key {
+    color: #e56b6f;
+    font-size: 28px;
+    font-weight: 500;
+  }
+
+  .skin-galaxy .key.eq {
+    background: #3fd08b;
+    color: #ffffff;
+    font-size: 36px;
+  }
+  .skin-galaxy.theme-light .key.eq {
+    background: #1ea866;
+    color: #ffffff;
+  }
+  .skin-galaxy .key.eq:active {
+    background: #2cb473;
+  }
+
+  .skin-ios .key.eq {
+    background: var(--btn-op);
+    color: var(--btn-op-text);
+  }
+
+  .key svg {
+    display: block;
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  /* ---- Subtle armed indicator dot ---- */
+  .armed-dot {
+    position: absolute;
+    top: calc(var(--safe-top) + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .armed-dot.on {
+    opacity: 0.45;
+  }
+
+  /* ---- Secret Settings Sheet ---- */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    z-index: 50;
+  }
+  .sheet-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 440px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: #1c1c1e;
+    color: #f5f5f7;
+    border-radius: 26px 26px 0 0;
+    padding: 12px 20px calc(var(--safe-bottom) + 22px);
+    transform: translateY(100%);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 -10px 40px rgba(0,0,0,0.45);
+  }
+  .sheet-backdrop.open .sheet {
+    transform: translateY(0);
+  }
+
+  @media (min-width: 560px) {
+    .sheet-backdrop {
+      align-items: center;
+    }
+    .sheet {
+      border-radius: 24px;
+      margin: 20px;
+    }
+  }
+
+  .sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.24);
+    margin: 0 auto 14px;
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .sheet-title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .sheet-close {
+    min-width: 44px;
+    height: 34px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.12);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .preview-box {
+    background: #2c2c2e;
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .preview-label {
+    font-size: 13px;
+    color: #a1a1a6;
+    margin-bottom: 3px;
+  }
+
+  .preview-value {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+  }
+
+  .preview-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 99px;
+    background: rgba(255, 159, 10, 0.18);
+    color: #ff9f0a;
+    white-space: nowrap;
+  }
+  .preview-badge.armed {
+    background: rgba(63, 208, 139, 0.2);
+    color: #3fd08b;
+  }
+
+  .setting-group {
+    margin-bottom: 18px;
+  }
+
+  .setting-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #a1a1a6;
+    margin-bottom: 8px;
+  }
+
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .seg-row.cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .seg-btn {
+    min-height: 44px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: #2c2c2e;
+    color: #e5e5ea;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 8px 10px;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    font-family: inherit;
+  }
+  .seg-btn.selected {
+    background: #ff9f0a;
+    border-color: #ff9f0a;
+    color: #000000;
+  }
+
+  .mode-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mode-btn {
+    min-height: 48px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: #2c2c2e;
+    color: #f5f5f7;
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .mode-btn.selected {
+    border-color: #ff9f0a;
+    background: rgba(255, 159, 10, 0.16);
+  }
+  .mode-name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .mode-example {
+    font-size: 13px;
+    color: #a1a1a6;
+    font-variant-numeric: tabular-nums;
+  }
+  .mode-btn.selected .mode-example {
+    color: #ffbe5c;
+  }
+
+  .howto-box {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #d1d1d6;
+    margin-bottom: 14px;
+  }
+  .howto-box strong {
+    color: #ffffff;
+  }
+
+  .reset-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .action-btn {
+    flex: 1;
+    min-height: 46px;
+    border: none;
+    border-radius: 12px;
+    background: #2c2c2e;
+    color: #f5f5f7;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .action-btn.primary {
+    background: #3fd08b;
+    color: #062817;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="calcShell" class="calc-shell skin-galaxy theme-dark">
+    <div id="hintToast" class="hint-toast" role="button" tabindex="0">상단 숫자 영역을 길게 누르면 설정 · 스킨 변경</div>
+    <div id="armedDot" class="armed-dot" aria-hidden="true"></div>
+
+    <!-- iOS 26 Floating Liquid Glass Top Bar -->
+    <div class="ios-topbar">
+      <button class="ios-glass-pill" id="iosHistoryBtn" type="button" aria-label="기록">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.6"></circle>
+          <polyline points="12 7 12 12 15.6 13.8"></polyline>
+        </svg>
+      </button>
+      <button class="ios-glass-pill" id="iosModeBtn" type="button" aria-label="모드 전환">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 3h7A2.5 2.5 0 0 1 18 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 18.5v-13A2.5 2.5 0 0 1 8.5 3ZM8.5 5.6a.9.9 0 0 0-.9.9v2.1a.9.9 0 0 0 .9.9h7a.9.9 0 0 0 .9-.9V6.5a.9.9 0 0 0-.9-.9h-7Zm.6 6.8a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm2.9 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm2.9 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm-5.8 3.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm2.9 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm2.9 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div id="displayArea" class="display" aria-label="계산기 화면">
+      <div id="exprScroll" class="scroll-line">
+        <div id="exprLine" class="expr-line"></div>
+      </div>
+      <div id="mainScroll" class="scroll-line">
+        <div id="mainLine" class="main-line">0</div>
+      </div>
+    </div>
+
+    <!-- Galaxy One UI Toolbar -->
+    <div class="galaxy-toolbar" aria-hidden="false">
+      <div class="galaxy-tools-left">
+        <button class="tool-icon-btn" id="galaxySettingsBtn" type="button" title="기록">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </button>
+        <button class="tool-icon-btn" type="button" title="단위" aria-label="단위">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="8" rx="1.5"></rect>
+            <line x1="7" y1="8" x2="7" y2="11"></line>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="17" y1="8" x2="17" y2="11"></line>
+          </svg>
+        </button>
+        <button class="tool-icon-btn" type="button" title="공학" aria-label="공학">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 17l4-10h8"></path>
+            <line x1="13" y1="12" x2="19" y2="18"></line>
+            <line x1="19" y1="12" x2="13" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <button class="tool-icon-btn backspace-btn" id="galaxyBackspace" type="button" aria-label="지우기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 6H9l-6 6 6 6h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"></path>
+          <line x1="17" y1="9" x2="11" y2="15"></line>
+          <line x1="11" y1="9" x2="17" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div id="keypad" class="keypad"></div>
+  </div>
+</div>
+
+<!-- Secret Settings Bottom Sheet -->
+<div id="sheetBackdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-label="마술 계산기 설정">
+  <div class="sheet" id="sheetPanel">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">마술 계산기 설정</div>
+      <button id="sheetClose" class="sheet-close" type="button">닫기</button>
+    </div>
+
+    <div class="preview-box">
+      <div>
+        <div class="preview-label" id="previewDesc">현재 예언값 (월일시간)</div>
+        <div class="preview-value" id="previewValue">12311455</div>
+      </div>
+      <div class="preview-badge" id="statusBadge">일반 대기</div>
+    </div>
+
+    <div class="howto-box">
+      <strong>연속 발동 사용법 (× + +)</strong><br>
+      ① 어떤 식이든 마지막 연산자 3개가 <strong>× → + → +</strong> 순으로 이어지면 자동 발동돼요.<br>
+      ② 마지막 <strong>+</strong> 후 아무 숫자나 화면을 터치하면 부족한 값이 자동 입력돼요.<br>
+      ③ <strong>=</strong> 를 누르면 현재 날짜·시간이 출력되고, 지우지 않아도 <strong>바로 다음 연속 마술</strong>을 이어서 할 수 있어요.
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">계산기 스킨</div>
+      <div class="seg-row">
+        <button class="seg-btn" data-setting="skin" data-value="ios" type="button">iPhone (iOS 26)</button>
+        <button class="seg-btn" data-setting="skin" data-value="galaxy" type="button">Galaxy (One UI)</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">테마</div>
+      <div class="seg-row">
+        <button class="seg-btn" data-setting="theme" data-value="dark" type="button">다크</button>
+        <button class="seg-btn" data-setting="theme" data-value="light" type="button">라이트</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">날짜 · 시간 출력 모드</div>
+      <div class="mode-list" id="modeList"></div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">마지막 + 이후 입력 방식</div>
+      <div class="seg-row">
+        <button class="seg-btn" data-setting="inputMode" data-value="instant" type="button">한 번에 자동 입력</button>
+        <button class="seg-btn" data-setting="inputMode" data-value="perTap" type="button">터치마다 한 자리</button>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">시간 보정 (분 오프셋)</div>
+      <div class="seg-row cols-4">
+        <button class="seg-btn" data-setting="offsetMin" data-value="0" type="button">0분</button>
+        <button class="seg-btn" data-setting="offsetMin" data-value="1" type="button">+1분</button>
+        <button class="seg-btn" data-setting="offsetMin" data-value="2" type="button">+2분</button>
+        <button class="seg-btn" data-setting="offsetMin" data-value="5" type="button">+5분</button>
+      </div>
+    </div>
+
+    <div class="reset-row">
+      <button id="demoHintBtn" class="action-btn" type="button">상단 안내 숨기기</button>
+      <button id="resetCalcBtn" class="action-btn primary" type="button">계산기 초기화</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MODES = [
+    { id: 'mmddhhmm', name: '월일시간', desc: 'MMDDHHmm · 8자리' },
+    { id: 'yymmdd', name: '년월일', desc: 'YYMMDD · 6자리' },
+    { id: 'yyyymmdd', name: '년월일 (4자리)', desc: 'YYYYMMDD · 8자리' },
+    { id: 'yymmddhhmm', name: '년월일시간', desc: 'YYMMDDHHmm · 10자리' },
+    { id: 'mmdd', name: '월일', desc: 'MMDD · 4자리' },
+    { id: 'hhmm', name: '시분', desc: 'HHmm · 4자리' }
+  ];
+
+  function readPref(key, fallback) {
+    try {
+      const v = localStorage.getItem('mc_' + key);
+      return v !== null ? v : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writePref(key, value) {
+    try {
+      localStorage.setItem('mc_' + key, String(value));
+    } catch (_) {}
+  }
+
+  const prefs = {
+    skin: readPref('skin', 'galaxy'),
+    theme: readPref('theme', 'dark'),
+    mode: readPref('mode', 'mmddhhmm'),
+    offsetMin: parseInt(readPref('offsetMin', '0'), 10) || 0,
+    inputMode: readPref('inputMode', 'instant')
+  };
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function computeTarget(modeId, offsetMinutes) {
+    const d = new Date(Date.now() + offsetMinutes * 60000);
+    const yyyy = String(d.getFullYear());
+    const yy = yyyy.slice(-2);
+    const mm = pad2(d.getMonth() + 1);
+    const dd = pad2(d.getDate());
+    const h12 = d.getHours() % 12 || 12;
+    const hh = pad2(h12);
+    const min = pad2(d.getMinutes());
+
+    let raw = '';
+    let label = '';
+    switch (modeId) {
+      case 'yymmdd':
+        raw = yy + mm + dd;
+        label = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+        break;
+      case 'yyyymmdd':
+        raw = yyyy + mm + dd;
+        label = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+        break;
+      case 'yymmddhhmm':
+        raw = yy + mm + dd + hh + min;
+        label = `${yy}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${hh}:${min}`;
+        break;
+      case 'mmdd':
+        raw = mm + dd;
+        label = `${d.getMonth() + 1}월 ${d.getDate()}일`;
+        break;
+      case 'hhmm':
+        raw = hh + min;
+        label = `${hh}시 ${min}분`;
+        break;
+      case 'mmddhhmm':
+      default:
+        raw = mm + dd + hh + min;
+        label = `${d.getMonth() + 1}월 ${d.getDate()}일 ${hh}:${min}`;
+        break;
+    }
+    return {
+      raw,
+      value: parseInt(raw, 10),
+      label
+    };
+  }
+
+  function formatNumberString(str) {
+    if (str === '' || str === '-') return str || '0';
+    const neg = str.startsWith('-');
+    const clean = neg ? str.slice(1) : str;
+    const parts = clean.split('.');
+    const intPart = parts[0] || '0';
+    const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const out = parts.length > 1 ? `${formattedInt}.${parts[1]}` : formattedInt;
+    return neg ? '-' + out : out;
+  }
+
+  function formatNum(num) {
+    if (!Number.isFinite(num)) return '오류';
+    const rounded = Math.round(num * 1e9) / 1e9;
+    return formatNumberString(String(rounded));
+  }
+
+  // ---- Continuous Magic Calculator State Machine ----
+  // Rolling operator detector: whenever the last 3 operators in the expression
+  // are ['×', '+', '+'], the calculator ARMS immediately using the full current
+  // expression value (evalExpressionTokens(tokens)). This works:
+  //   - Fresh: A × B + C +
+  //   - Mid-chain: X + A × B + C +
+  //   - Right after '=': (prevResult) × B + C +
+  //   - Repeated back-to-back without ever pressing AC!
+  let state = createInitialState();
+
+  function createInitialState() {
+    return {
+      tokens: [],
+      current: '',
+      justEvaluated: false,
+      lastExpr: '',
+      lastResult: '0',
+      // Magic state: 'idle' | 'armed' | 'revealing'
+      magicStatus: 'idle',
+      targetObj: null,
+      diffStr: '',
+      diffValue: 0,
+      revealIdx: 0,
+      magicReadyToEqual: false
+    };
+  }
+
+  function resetAll() {
+    state = createInitialState();
+    render();
+  }
+
+  function getOperatorsFromTokens(tokens) {
+    return tokens.filter(tok => ['+', '−', '×', '÷'].includes(tok));
+  }
+
+  function checkTrailingTrigger(tokens) {
+    const ops = getOperatorsFromTokens(tokens);
+    if (ops.length < 3) return false;
+    const len = ops.length;
+    return ops[len - 3] === '×' && ops[len - 2] === '+' && ops[len - 1] === '+';
+  }
+
+  function evalExpressionTokens(tokens) {
+    if (!tokens.length) return 0;
+    const list = tokens.slice();
+    while (list.length && ['+', '−', '×', '÷'].includes(list[list.length - 1])) {
+      list.pop();
+    }
+    if (!list.length) return 0;
+
+    const nums = [];
+    const ops = [];
+    for (let i = 0; i < list.length; i++) {
+      if (i % 2 === 0) {
+        const n = parseFloat(list[i]);
+        nums.push(Number.isFinite(n) ? n : 0);
+      } else {
+        ops.push(list[i]);
+      }
+    }
+
+    const newNums = [nums[0]];
+    const newOps = [];
+    for (let i = 0; i < ops.length; i++) {
+      const op = ops[i];
+      const next = nums[i + 1];
+      if (op === '×') {
+        newNums[newNums.length - 1] *= next;
+      } else if (op === '÷') {
+        newNums[newNums.length - 1] = next === 0 ? NaN : newNums[newNums.length - 1] / next;
+      } else {
+        newNums.push(next);
+        newOps.push(op);
+      }
+    }
+
+    let acc = newNums[0];
+    for (let i = 0; i < newOps.length; i++) {
+      if (newOps[i] === '+') acc += newNums[i + 1];
+      else if (newOps[i] === '−') acc -= newNums[i + 1];
+    }
+    return acc;
+  }
+
+  function armMagic() {
+    const rawBase = evalExpressionTokens(state.tokens);
+    const base = Number.isFinite(rawBase) ? Math.round(rawBase * 1e6) / 1e6 : 0;
+    const targetObj = computeTarget(prefs.mode, prefs.offsetMin);
+    const diff = Math.round((targetObj.value - base) * 1e6) / 1e6;
+
+    state.targetObj = targetObj;
+    state.diffValue = diff;
+    state.diffStr = String(diff);
+    state.revealIdx = 0;
+    state.magicStatus = 'armed';
+    state.magicReadyToEqual = false;
+  }
+
+  function advanceMagicReveal() {
+    if (state.magicStatus === 'armed') {
+      armMagic(); // Recompute fresh current timestamp right at the tap
+      state.magicStatus = 'revealing';
+    }
+
+    if (prefs.inputMode === 'instant') {
+      state.current = state.diffStr;
+      state.revealIdx = state.diffStr.length;
+      state.magicReadyToEqual = true;
+    } else {
+      if (state.revealIdx < state.diffStr.length) {
+        state.revealIdx += 1;
+        if (state.diffStr[0] === '-' && state.revealIdx === 1 && state.diffStr.length > 1) {
+          state.revealIdx = 2;
+        }
+        state.current = state.diffStr.slice(0, state.revealIdx);
+        if (state.revealIdx >= state.diffStr.length) {
+          state.magicReadyToEqual = true;
+        }
+      }
+    }
+    render();
+  }
+
+  function handleDigit(d) {
+    if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
+      advanceMagicReveal();
+      return;
+    }
+
+    if (state.justEvaluated) {
+      state = createInitialState();
+    }
+
+    if (d === '.') {
+      if (state.current.includes('.')) return;
+      state.current = state.current === '' ? '0.' : state.current + '.';
+    } else {
+      if (state.current === '0') {
+        state.current = d;
+      } else if (state.current.replace(/[^0-9]/g, '').length < 12) {
+        state.current += d;
+      }
+    }
+    render();
+  }
+
+  function handleOperator(op) {
+    // Allow continuing even after diff is fully revealed if the magician wants to chain another round!
+    if (state.magicStatus === 'armed') {
+      advanceMagicReveal();
+      return;
+    }
+    if (state.magicStatus === 'revealing' && !state.magicReadyToEqual) {
+      advanceMagicReveal();
+      return;
+    }
+    if (state.magicStatus === 'revealing' && state.magicReadyToEqual) {
+      // Commit revealed diff into expression and continue seamlessly as a live chain
+      state.tokens.push(state.diffStr, op);
+      state.current = '';
+      state.magicStatus = 'idle';
+      state.magicReadyToEqual = false;
+      state.targetObj = null;
+      if (checkTrailingTrigger(state.tokens)) {
+        armMagic();
+      }
+      render();
+      return;
+    }
+
+    if (state.justEvaluated) {
+      const carry = state.lastResult;
+      state = createInitialState();
+      state.current = carry === '오류' ? '0' : carry;
+    }
+
+    if (state.current === '') {
+      if (state.tokens.length && ['+', '−', '×', '÷'].includes(state.tokens[state.tokens.length - 1])) {
+        state.tokens[state.tokens.length - 1] = op;
+        if (checkTrailingTrigger(state.tokens)) {
+          armMagic();
+        } else {
+          state.magicStatus = 'idle';
+        }
+        render();
+        return;
+      }
+      state.current = '0';
+    }
+
+    state.tokens.push(state.current, op);
+    state.current = '';
+
+    if (checkTrailingTrigger(state.tokens)) {
+      armMagic();
+    } else {
+      state.magicStatus = 'idle';
+    }
+    render();
+  }
+
+  function handleEquals() {
+    if (state.magicStatus === 'armed') {
+      armMagic();
+      state.current = state.diffStr;
+      state.revealIdx = state.diffStr.length;
+      state.magicStatus = 'revealing';
+      state.magicReadyToEqual = true;
+    }
+
+    if (state.magicStatus === 'revealing' && state.targetObj) {
+      const eqTokens = state.tokens.concat([state.diffStr]);
+      state.lastExpr = buildExprText(eqTokens, false);
+      state.lastResult = String(state.targetObj.value);
+      state.tokens = [];
+      state.current = state.lastResult;
+      state.justEvaluated = true;
+      state.magicStatus = 'idle';
+      state.magicReadyToEqual = false;
+      state.targetObj = null;
+      render();
+      return;
+    }
+
+    if (state.justEvaluated) {
+      return;
+    }
+
+    const evalTokens = state.tokens.slice();
+    if (state.current !== '') {
+      evalTokens.push(state.current);
+    }
+    if (!evalTokens.length) return;
+
+    const val = evalExpressionTokens(evalTokens);
+    state.lastExpr = buildExprText(evalTokens, false);
+    state.lastResult = Number.isFinite(val) ? String(Math.round(val * 1e9) / 1e9) : '오류';
+    state.tokens = [];
+    state.current = state.lastResult;
+    state.justEvaluated = true;
+    state.magicStatus = 'idle';
+    render();
+  }
+
+  // iOS 26 C/AC button behavior:
+  // If typing a number during an expression -> clears only current number (C).
+  // Otherwise -> clears all (AC).
+  function handleClearKey() {
+    if (state.magicStatus === 'revealing') {
+      state.current = '';
+      state.revealIdx = 0;
+      state.magicStatus = 'armed';
+      state.magicReadyToEqual = false;
+      render();
+      return;
+    }
+    if (!state.justEvaluated && state.current !== '' && state.tokens.length > 0) {
+      state.current = '';
+      render();
+      return;
+    }
+    resetAll();
+  }
+
+  function handleBackspace() {
+    if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
+      state.current = '';
+      state.revealIdx = 0;
+      state.magicStatus = 'armed';
+      state.magicReadyToEqual = false;
+      render();
+      return;
+    }
+
+    if (state.justEvaluated) {
+      resetAll();
+      return;
+    }
+
+    if (state.current.length > 0) {
+      state.current = state.current.slice(0, -1);
+    } else if (state.tokens.length > 0) {
+      state.tokens.pop(); // remove last op
+      state.current = state.tokens.pop() || '';
+      state.magicStatus = 'idle';
+    }
+    render();
+  }
+
+  function handleToggleSign() {
+    if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
+      advanceMagicReveal();
+      return;
+    }
+    if (state.current === '' || state.current === '0') return;
+    state.current = state.current.startsWith('-') ? state.current.slice(1) : '-' + state.current;
+    render();
+  }
+
+  function handlePercent() {
+    if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
+      advanceMagicReveal();
+      return;
+    }
+    if (state.current === '') return;
+    const val = parseFloat(state.current);
+    if (!Number.isFinite(val)) return;
+    state.current = String(Math.round((val / 100) * 1e9) / 1e9);
+    render();
+  }
+
+  function buildExprText(tokens, includeCurrent) {
+    const arr = tokens.slice();
+    if (includeCurrent && state.current !== '') {
+      arr.push(state.current);
+    }
+    return arr.map((tok, i) => {
+      if (['+', '−', '×', '÷'].includes(tok)) return tok;
+      if (tok.startsWith('-') && i > 0) return `(${formatNumberString(tok)})`;
+      return formatNumberString(tok);
+    }).join(prefs.skin === 'ios' ? '' : ' ');
+  }
+
+  function buildExprHTML(tokens, includeCurrent) {
+    const arr = tokens.slice();
+    if (includeCurrent && state.current !== '') {
+      arr.push(state.current);
+    }
+    return arr.map((tok, i) => {
+      if (['+', '−', '×', '÷'].includes(tok)) {
+        return `<span class="op-accent">${tok}</span>`;
+      }
+      if (tok.startsWith('-') && i > 0) {
+        return `(${formatNumberString(tok)})`;
+      }
+      return formatNumberString(tok);
+    }).join(prefs.skin === 'ios' ? '' : ' ');
+  }
+
+  // ---- Keypad Builders ----
+  const keypadEl = document.getElementById('keypad');
+  const calcShell = document.getElementById('calcShell');
+  const exprScroll = document.getElementById('exprScroll');
+  const mainScroll = document.getElementById('mainScroll');
+  const exprLine = document.getElementById('exprLine');
+  const mainLine = document.getElementById('mainLine');
+  const armedDot = document.getElementById('armedDot');
+  const galaxyBackspace = document.getElementById('galaxyBackspace');
+
+  const BACKSPACE_SVG = `<svg viewBox="0 0 36 32" width="42" height="38" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.8H29.4A4 4 0 0 1 33.4 6.8v18.4a4 4 0 0 1-4 4H12.6a4.2 4.2 0 0 1-3.1-1.4L2.9 18.2a3.3 3.3 0 0 1 0-4.4l6.6-9.6A4.2 4.2 0 0 1 12.6 2.8Z"></path><line x1="16.4" y1="11.2" x2="25.6" y2="20.4"></line><line x1="25.6" y1="11.2" x2="16.4" y2="20.4"></line></svg>`;
+  const PLUS_MINUS_SVG = `<svg viewBox="0 0 36 36" width="45" height="45" fill="none" stroke="currentColor" stroke-width="2.45" stroke-linecap="round"><line x1="9.8" y1="6.4" x2="9.8" y2="16.0"></line><line x1="5.0" y1="11.2" x2="14.6" y2="11.2"></line><line x1="28.2" y1="4.8" x2="7.8" y2="31.2"></line><line x1="21.2" y1="24.8" x2="31.0" y2="24.8"></line></svg>`;
+  const PERCENT_SVG = `<svg viewBox="0 0 36 36" width="47" height="47" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.2" cy="10.2" r="5.1"></circle><circle cx="25.8" cy="25.8" r="5.1"></circle><line x1="26.2" y1="6.8" x2="9.8" y2="29.2"></line></svg>`;
+  const DIVIDE_SVG = `<svg viewBox="0 0 36 36" width="40" height="40" fill="currentColor"><rect x="4.5" y="16.4" width="27" height="3.2" rx="1.6"></rect><circle cx="18" cy="8.2" r="2.7"></circle><circle cx="18" cy="27.8" r="2.7"></circle></svg>`;
+  const MULTIPLY_SVG = `<svg viewBox="0 0 36 36" width="40" height="40" fill="none" stroke="currentColor" stroke-width="3.0" stroke-linecap="round"><line x1="9" y1="9" x2="27" y2="27"></line><line x1="27" y1="9" x2="9" y2="27"></line></svg>`;
+  const MINUS_SVG = `<svg viewBox="0 0 36 36" width="40" height="40" fill="currentColor"><rect x="4.8" y="16.4" width="26.4" height="3.2" rx="1.6"></rect></svg>`;
+  const PLUS_SVG = `<svg viewBox="0 0 36 36" width="40" height="40" fill="currentColor"><rect x="4.5" y="16.4" width="27" height="3.2" rx="1.6"></rect><rect x="16.4" y="4.5" width="3.2" height="27" rx="1.6"></rect></svg>`;
+  const EQUALS_SVG = `<svg viewBox="0 0 36 36" width="37" height="37" fill="currentColor"><rect x="5.5" y="11.4" width="25" height="3.1" rx="1.55"></rect><rect x="5.5" y="21.5" width="25" height="3.1" rx="1.55"></rect></svg>`;
+
+  function buildKeypad() {
+    keypadEl.innerHTML = '';
+    const isIos = prefs.skin === 'ios';
+
+    // iOS 26 exact layout: [⌫] [AC/C] [%] [÷] ... [+/−] [0] [.] [=]
+    const layout = isIos ? [
+      { label: '', icon: BACKSPACE_SVG, cls: 'fn', aria: '지우기', action: handleBackspace },
+      { label: 'AC', id: 'iosClearBtn', cls: 'fn', action: handleClearKey },
+      { label: '', icon: PERCENT_SVG, cls: 'fn', aria: '퍼센트', action: handlePercent },
+      { label: '', icon: DIVIDE_SVG, op: '÷', cls: 'op', aria: '나누기', action: () => handleOperator('÷') },
+
+      { label: '7', cls: 'num', action: () => handleDigit('7') },
+      { label: '8', cls: 'num', action: () => handleDigit('8') },
+      { label: '9', cls: 'num', action: () => handleDigit('9') },
+      { label: '', icon: MULTIPLY_SVG, op: '×', cls: 'op', aria: '곱하기', action: () => handleOperator('×') },
+
+      { label: '4', cls: 'num', action: () => handleDigit('4') },
+      { label: '5', cls: 'num', action: () => handleDigit('5') },
+      { label: '6', cls: 'num', action: () => handleDigit('6') },
+      { label: '', icon: MINUS_SVG, op: '−', cls: 'op', aria: '빼기', action: () => handleOperator('−') },
+
+      { label: '1', cls: 'num', action: () => handleDigit('1') },
+      { label: '2', cls: 'num', action: () => handleDigit('2') },
+      { label: '3', cls: 'num', action: () => handleDigit('3') },
+      { label: '', icon: PLUS_SVG, op: '+', cls: 'op', aria: '더하기', action: () => handleOperator('+') },
+
+      { label: '', icon: PLUS_MINUS_SVG, cls: 'num', aria: '부호 전환', action: handleToggleSign },
+      { label: '0', cls: 'num', action: () => handleDigit('0') },
+      { label: '.', cls: 'num', action: () => handleDigit('.') },
+      { label: '', icon: EQUALS_SVG, cls: 'op eq', aria: '계산', action: handleEquals }
+    ] : [
+      { label: 'C', cls: 'fn clear-key', action: resetAll },
+      { label: '( )', cls: 'fn', action: () => { if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') advanceMagicReveal(); } },
+      { label: '%', cls: 'fn', action: handlePercent },
+      { label: '÷', op: '÷', cls: 'op', action: () => handleOperator('÷') },
+
+      { label: '7', cls: 'num', action: () => handleDigit('7') },
+      { label: '8', cls: 'num', action: () => handleDigit('8') },
+      { label: '9', cls: 'num', action: () => handleDigit('9') },
+      { label: '×', op: '×', cls: 'op', action: () => handleOperator('×') },
+
+      { label: '4', cls: 'num', action: () => handleDigit('4') },
+      { label: '5', cls: 'num', action: () => handleDigit('5') },
+      { label: '6', cls: 'num', action: () => handleDigit('6') },
+      { label: '−', op: '−', cls: 'op', action: () => handleOperator('−') },
+
+      { label: '1', cls: 'num', action: () => handleDigit('1') },
+      { label: '2', cls: 'num', action: () => handleDigit('2') },
+      { label: '3', cls: 'num', action: () => handleDigit('3') },
+      { label: '+', op: '+', cls: 'op', action: () => handleOperator('+') },
+
+      { label: '+/−', cls: 'num', action: handleToggleSign },
+      { label: '0', cls: 'num', action: () => handleDigit('0') },
+      { label: '.', cls: 'num', action: () => handleDigit('.') },
+      { label: '=', cls: 'op eq', action: handleEquals }
+    ];
+
+    layout.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `key ${item.cls}`;
+      if (item.id) btn.id = item.id;
+      if (item.op) btn.dataset.op = item.op;
+      if (item.aria) btn.setAttribute('aria-label', item.aria);
+      if (item.icon) btn.innerHTML = item.icon;
+      else btn.textContent = item.label;
+      if (item.label === '+/−') btn.style.fontSize = '24px';
+      btn.addEventListener('pointerdown', () => {
+        btn.classList.add('pressed');
+      });
+      const release = () => {
+        setTimeout(() => btn.classList.remove('pressed'), 35);
+      };
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        item.action();
+      });
+      keypadEl.appendChild(btn);
+    });
+  }
+
+  function autoFitFont(el, text, isGalaxyExpr) {
+    const len = text.replace(/<[^>]+>/g, '').length;
+    if (prefs.skin === 'ios') {
+      // Pixel-matched to real iOS 26 screenshot (0 height = 112px on 942px width -> 66px CSS)
+      if (len <= 7) el.style.fontSize = '66px';
+      else if (len <= 8) el.style.fontSize = '60px';
+      else if (len <= 10) el.style.fontSize = '54px';
+      else if (len <= 12) el.style.fontSize = '48px';
+      else el.style.fontSize = '44px';
+    } else if (isGalaxyExpr) {
+      if (state.justEvaluated) {
+        el.style.fontSize = len <= 9 ? '56px' : (len <= 12 ? '44px' : '34px');
+      } else {
+        el.style.fontSize = len <= 12 ? '38px' : (len <= 18 ? '30px' : '24px');
+      }
+    } else {
+      el.style.fontSize = state.justEvaluated ? '20px' : '32px';
+    }
+  }
+
+  function updateOverflowFade(el) {
+    el.classList.toggle('has-left-overflow', el.scrollWidth > el.clientWidth + 2 && el.scrollLeft > 4);
+  }
+
+  function scrollToEnd(el) {
+    el.scrollLeft = el.scrollWidth;
+    updateOverflowFade(el);
+  }
+
+  exprScroll.addEventListener('scroll', () => updateOverflowFade(exprScroll), { passive: true });
+  mainScroll.addEventListener('scroll', () => updateOverflowFade(mainScroll), { passive: true });
+
+  let prevIosJustEval = false;
+
+  function render() {
+    calcShell.className = `calc-shell skin-${prefs.skin} theme-${prefs.theme}` + (state.justEvaluated ? ' is-result' : '');
+
+    const isArmed = state.magicStatus === 'armed' || state.magicStatus === 'revealing';
+    armedDot.classList.toggle('on', isArmed);
+
+    // Operator buttons flash on press (:active) and immediately return to orange (no sticky white state)
+    keypadEl.querySelectorAll('.key.op').forEach(btn => {
+      btn.classList.remove('active-op');
+    });
+
+    // iOS 26 dynamic C / AC label
+    const iosClearBtn = document.getElementById('iosClearBtn');
+    if (iosClearBtn && prefs.skin === 'ios') {
+      const showC = !state.justEvaluated && state.current !== '' && state.tokens.length > 0;
+      iosClearBtn.textContent = showC ? 'C' : 'AC';
+      iosClearBtn.setAttribute('aria-label', showC ? '현재 값 지우기' : '전체 지우기');
+    }
+
+    galaxyBackspace.disabled = state.current === '' && state.tokens.length === 0;
+
+    if (prefs.skin === 'ios') {
+      if (state.justEvaluated) {
+        exprLine.textContent = state.lastExpr;
+        if (!prevIosJustEval) {
+          exprLine.classList.remove('eq-in');
+          void exprLine.offsetWidth;
+          exprLine.classList.add('eq-in');
+        }
+        const mainText = state.lastResult === '오류' ? '오류' : formatNumberString(state.lastResult);
+        mainLine.textContent = mainText;
+        autoFitFont(mainLine, mainText, false);
+        scrollToEnd(exprScroll);
+        scrollToEnd(mainScroll);
+        prevIosJustEval = true;
+      } else {
+        exprLine.textContent = '';
+        exprLine.classList.remove('eq-in');
+        const liveText = state.tokens.length
+          ? buildExprText(state.tokens, true)
+          : (state.current === '' ? '0' : formatNumberString(state.current));
+        mainLine.textContent = liveText;
+        autoFitFont(mainLine, liveText, false);
+        scrollToEnd(mainScroll);
+        prevIosJustEval = false;
+      }
+    } else {
+      if (state.justEvaluated) {
+        const resText = state.lastResult === '오류' ? '오류' : formatNumberString(state.lastResult);
+        exprLine.innerHTML = resText;
+        mainLine.textContent = state.lastExpr;
+        autoFitFont(exprLine, resText, true);
+        autoFitFont(mainLine, state.lastExpr, false);
+      } else {
+        const htmlExpr = buildExprHTML(state.tokens, true);
+        exprLine.innerHTML = htmlExpr;
+        if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
+          mainLine.textContent = '';
+        } else if (state.tokens.length > 0 && state.current !== '') {
+          const previewVal = evalExpressionTokens(state.tokens.concat([state.current]));
+          mainLine.textContent = formatNum(previewVal);
+        } else {
+          mainLine.textContent = '';
+        }
+        autoFitFont(exprLine, htmlExpr, true);
+        autoFitFont(mainLine, mainLine.textContent, false);
+      }
+    }
+
+    updateSheetStatus();
+  }
+
+  // ---- Display Area: Tap reveals magic diff when armed, Horizontal Drag scrolls expression, Long-press opens secret settings ----
+  const displayArea = document.getElementById('displayArea');
+  let pressTimer = null;
+  let longPressTriggered = false;
+  let startX = 0;
+  let startY = 0;
+  let moved = false;
+
+  displayArea.addEventListener('pointerdown', (e) => {
+    longPressTriggered = false;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    pressTimer = setTimeout(() => {
+      if (!moved) {
+        longPressTriggered = true;
+        openSheet();
+      }
+    }, 620);
+  });
+
+  function cancelPress() {
+    if (pressTimer) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+  }
+
+  displayArea.addEventListener('pointermove', (e) => {
+    if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+      moved = true;
+      cancelPress();
+    }
+  });
+
+  displayArea.addEventListener('pointerup', () => {
+    cancelPress();
+    if (!longPressTriggered && !moved) {
+      if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
+        advanceMagicReveal();
+      }
+    }
+  });
+  displayArea.addEventListener('pointercancel', cancelPress);
+  displayArea.addEventListener('pointerleave', cancelPress);
+
+  // Subtle top bar pills (long-press or tap history on Galaxy opens settings)
+  document.getElementById('galaxySettingsBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSheet();
+  });
+  document.getElementById('iosHistoryBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSheet();
+  });
+  document.getElementById('iosModeBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSheet();
+  });
+
+  galaxyBackspace.addEventListener('click', (e) => {
+    e.stopPropagation();
+    handleBackspace();
+  });
+
+  // ---- Hint Toast (disabled on launch for 100% stealth) ----
+  const hintToast = document.getElementById('hintToast');
+  let hintTimer = null;
+
+  hintToast.addEventListener('click', () => {
+    if (hintTimer) clearTimeout(hintTimer);
+    hintToast.classList.remove('show');
+    openSheet();
+  });
+
+  // ---- Secret Settings Sheet ----
+  const sheetBackdrop = document.getElementById('sheetBackdrop');
+  const sheetClose = document.getElementById('sheetClose');
+  const modeList = document.getElementById('modeList');
+  const previewValue = document.getElementById('previewValue');
+  const previewDesc = document.getElementById('previewDesc');
+  const statusBadge = document.getElementById('statusBadge');
+  const demoHintBtn = document.getElementById('demoHintBtn');
+  const resetCalcBtn = document.getElementById('resetCalcBtn');
+  let previewInterval = null;
+
+  function renderModeList() {
+    modeList.innerHTML = '';
+    MODES.forEach(m => {
+      const sample = computeTarget(m.id, prefs.offsetMin);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mode-btn' + (prefs.mode === m.id ? ' selected' : '');
+      btn.innerHTML = `
+        <div>
+          <div class="mode-name">${m.name}</div>
+          <div class="mode-example">${m.desc}</div>
+        </div>
+        <div class="mode-example">${sample.raw}</div>
+      `;
+      btn.addEventListener('click', () => {
+        prefs.mode = m.id;
+        writePref('mode', m.id);
+        if (state.magicStatus === 'armed') armMagic();
+        syncSheetUI();
+        render();
+      });
+      modeList.appendChild(btn);
+    });
+  }
+
+  function updateSheetStatus() {
+    const t = computeTarget(prefs.mode, prefs.offsetMin);
+    const modeObj = MODES.find(m => m.id === prefs.mode) || MODES[0];
+    previewValue.textContent = t.raw;
+    previewDesc.textContent = `${modeObj.name} · ${t.label}`;
+
+    if (state.magicStatus === 'armed') {
+      statusBadge.textContent = '발동 준비 (터치 대기)';
+      statusBadge.className = 'preview-badge armed';
+    } else if (state.magicStatus === 'revealing') {
+      statusBadge.textContent = state.magicReadyToEqual ? '= 대기 중' : '자동 입력 중';
+      statusBadge.className = 'preview-badge armed';
+    } else {
+      statusBadge.textContent = '일반 대기';
+      statusBadge.className = 'preview-badge';
+    }
+  }
+
+  function syncSheetUI() {
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      const key = btn.dataset.setting;
+      const val = btn.dataset.value;
+      btn.classList.toggle('selected', String(prefs[key]) === val);
+    });
+    renderModeList();
+    updateSheetStatus();
+    const isHidden = readPref('hideHint', '0') === '1';
+    demoHintBtn.textContent = isHidden ? '상단 안내 다시 켜기' : '상단 안내 숨기기';
+  }
+
+  function openSheet() {
+    syncSheetUI();
+    sheetBackdrop.classList.add('open');
+    if (previewInterval) clearInterval(previewInterval);
+    previewInterval = setInterval(updateSheetStatus, 1000);
+  }
+
+  function closeSheet() {
+    sheetBackdrop.classList.remove('open');
+    if (previewInterval) {
+      clearInterval(previewInterval);
+      previewInterval = null;
+    }
+  }
+
+  sheetClose.addEventListener('click', closeSheet);
+  sheetBackdrop.addEventListener('click', (e) => {
+    if (e.target === sheetBackdrop) closeSheet();
+  });
+
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.setting;
+      const val = btn.dataset.value;
+      if (key === 'offsetMin') {
+        prefs.offsetMin = parseInt(val, 10) || 0;
+        writePref('offsetMin', prefs.offsetMin);
+      } else {
+        prefs[key] = val;
+        writePref(key, val);
+      }
+      if (key === 'skin') {
+        buildKeypad();
+      }
+      if (state.magicStatus === 'armed') {
+        armMagic();
+      }
+      syncSheetUI();
+      render();
+    });
+  });
+
+  demoHintBtn.addEventListener('click', () => {
+    const currentlyHidden = readPref('hideHint', '0') === '1';
+    writePref('hideHint', currentlyHidden ? '0' : '1');
+    syncSheetUI();
+  });
+
+  resetCalcBtn.addEventListener('click', () => {
+    resetAll();
+    closeSheet();
+  });
+
+  // ---- Init ----
+  buildKeypad();
+  render();
+})();
+  if ('serviceWorker' in navigator) {
+    let swRefreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshing) return;
+      swRefreshing = true;
+      window.location.reload();
+    });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>

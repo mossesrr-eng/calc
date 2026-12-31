@@ -1157,6 +1157,9 @@
   }
 
   function handleDigit(d) {
+    if (state.magicStatus === 'revealing' && state.magicReadyToEqual) {
+      return;
+    }
     if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
       advanceMagicReveal();
       return;
@@ -1190,16 +1193,6 @@
       return;
     }
     if (state.magicStatus === 'revealing' && state.magicReadyToEqual) {
-      // Commit revealed diff into expression and continue seamlessly as a live chain
-      state.tokens.push(state.diffStr, op);
-      state.current = '';
-      state.magicStatus = 'idle';
-      state.magicReadyToEqual = false;
-      state.targetObj = null;
-      if (checkTrailingTrigger(state.tokens)) {
-        armMagic();
-      }
-      render();
       return;
     }
 
@@ -1281,6 +1274,9 @@
   // If typing a number during an expression -> clears only current number (C).
   // Otherwise -> clears all (AC).
   function handleClearKey() {
+    if (state.magicStatus === 'revealing' && state.magicReadyToEqual) {
+      return;
+    }
     if (state.magicStatus === 'revealing') {
       state.current = '';
       state.revealIdx = 0;
@@ -1298,6 +1294,9 @@
   }
 
   function handleBackspace() {
+    if (state.magicStatus === 'revealing' && state.magicReadyToEqual) {
+      return;
+    }
     if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
       state.current = '';
       state.revealIdx = 0;
@@ -1323,6 +1322,9 @@
   }
 
   function handleToggleSign() {
+    if (state.magicStatus === 'revealing' && state.magicReadyToEqual) {
+      return;
+    }
     if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
       advanceMagicReveal();
       return;
@@ -1333,6 +1335,9 @@
   }
 
   function handlePercent() {
+    if (state.magicStatus === 'revealing' && state.magicReadyToEqual) {
+      return;
+    }
     if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') {
       advanceMagicReveal();
       return;
@@ -1422,8 +1427,8 @@
       { label: '.', cls: 'num', action: () => handleDigit('.') },
       { label: '', icon: EQUALS_SVG, cls: 'op eq', aria: '계산', action: handleEquals }
     ] : [
-      { label: 'C', cls: 'fn clear-key', action: resetAll },
-      { label: '( )', cls: 'fn', action: () => { if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') advanceMagicReveal(); } },
+      { label: 'C', cls: 'fn clear-key', action: () => { if (state.magicStatus === 'revealing' && state.magicReadyToEqual) return; resetAll(); } },
+      { label: '( )', cls: 'fn', action: () => { if (state.magicStatus === 'revealing' && state.magicReadyToEqual) return; if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') advanceMagicReveal(); } },
       { label: '%', cls: 'fn', action: handlePercent },
       { label: '÷', op: '÷', cls: 'op', action: () => handleOperator('÷') },
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calc-galaxy-pwa-v1';
+const CACHE_NAME = 'calc-galaxy-pwa-v2';
 const ASSETS = [
   './',
   './index.html',

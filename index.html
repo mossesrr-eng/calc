@@ -76,7 +76,7 @@
     position: relative;
     background: var(--bg);
     padding-top: max(env(safe-area-inset-top, 0px), 8px);
-    padding-bottom: max(22px, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 8px));
     padding-left: calc(env(safe-area-inset-left, 0px) + 16px);
     padding-right: calc(env(safe-area-inset-right, 0px) + 16px);
     transition: background 0.2s ease, color 0.2s ease;
@@ -322,8 +322,8 @@
     width: 100%;
     text-align: right;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Pretendard", "Roboto", sans-serif;
-    font-size: 84px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    font-size: 66px;
     font-weight: 400;
     line-height: 1.04;
     letter-spacing: -0.015em;
@@ -414,7 +414,8 @@
   .keypad {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 9.5px;
+    column-gap: 8px;
+    row-gap: 9.5px;
     width: 100%;
     padding-bottom: 0;
   }
@@ -427,13 +428,13 @@
     aspect-ratio: 1 / 1;
     border: none;
     border-radius: 50%;
-    font-size: 36px;
+    font-size: 37px;
     font-weight: 400;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Pretendard", "Roboto", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
     font-variant-numeric: proportional-nums;
     transition: background-color 0.26s ease-out, transform 0.12s ease-out, color 0.16s ease, box-shadow 0.2s ease;
     -webkit-touch-callout: none;
@@ -468,9 +469,9 @@
   .key.fn {
     background: var(--btn-fn);
     color: var(--btn-fn-text);
-    font-size: 31px;
+    font-size: 36px;
     font-weight: 400;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
   .key.fn:active,
   .key.fn.pressed {
@@ -1384,8 +1385,14 @@
   const armedDot = document.getElementById('armedDot');
   const galaxyBackspace = document.getElementById('galaxyBackspace');
 
-  const BACKSPACE_SVG = `<svg viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 5.2H22a2.6 2.6 0 0 1 2.6 2.6v8.4A2.6 2.6 0 0 1 22 18.8H9.6a2.6 2.6 0 0 1-1.9-.84L2.9 12.9a1.3 1.3 0 0 1 0-1.8l4.8-5.06a2.6 2.6 0 0 1 1.9-.84Z"></path><line x1="13" y1="9.2" x2="18.6" y2="14.8"></line><line x1="18.6" y1="9.2" x2="13" y2="14.8"></line></svg>`;
-  const PLUS_MINUS_SVG = `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8.2" y1="6.4" x2="8.2" y2="13.2"></line><line x1="4.8" y1="9.8" x2="11.6" y2="9.8"></line><line x1="20.4" y1="6.6" x2="7.6" y2="21.4"></line><line x1="16.2" y1="18.4" x2="23" y2="18.4"></line></svg>`;
+  const BACKSPACE_SVG = `<svg viewBox="0 0 28 24" width="35" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 5.2H22a2.6 2.6 0 0 1 2.6 2.6v8.4A2.6 2.6 0 0 1 22 18.8H9.6a2.6 2.6 0 0 1-1.9-.84L2.9 12.9a1.3 1.3 0 0 1 0-1.8l4.8-5.06a2.6 2.6 0 0 1 1.9-.84Z"></path><line x1="13" y1="9.2" x2="18.6" y2="14.8"></line><line x1="18.6" y1="9.2" x2="13" y2="14.8"></line></svg>`;
+  const PLUS_MINUS_SVG = `<svg viewBox="0 0 28 28" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="8.2" y1="6.2" x2="8.2" y2="13.2"></line><line x1="4.7" y1="9.7" x2="11.7" y2="9.7"></line><line x1="20.6" y1="6.2" x2="7.4" y2="21.8"></line><line x1="16.2" y1="18.4" x2="23.2" y2="18.4"></line></svg>`;
+  const PERCENT_SVG = `<svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round"><circle cx="10.2" cy="10.2" r="5.2"></circle><circle cx="25.8" cy="25.8" r="5.2"></circle><line x1="26.5" y1="7.2" x2="9.5" y2="28.8"></line></svg>`;
+  const DIVIDE_SVG = `<svg viewBox="0 0 36 36" width="33" height="33" fill="currentColor"><rect x="4.5" y="16.2" width="27" height="3.6" rx="1.8"></rect><circle cx="18" cy="8.5" r="2.9"></circle><circle cx="18" cy="27.5" r="2.9"></circle></svg>`;
+  const MULTIPLY_SVG = `<svg viewBox="0 0 36 36" width="33" height="33" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><line x1="8.8" y1="8.8" x2="27.2" y2="27.2"></line><line x1="27.2" y1="8.8" x2="8.8" y2="27.2"></line></svg>`;
+  const MINUS_SVG = `<svg viewBox="0 0 36 36" width="33" height="33" fill="currentColor"><rect x="5" y="16.2" width="26" height="3.6" rx="1.8"></rect></svg>`;
+  const PLUS_SVG = `<svg viewBox="0 0 36 36" width="33" height="33" fill="currentColor"><rect x="4.5" y="16.2" width="27" height="3.6" rx="1.8"></rect><rect x="16.2" y="4.5" width="3.6" height="27" rx="1.8"></rect></svg>`;
+  const EQUALS_SVG = `<svg viewBox="0 0 36 36" width="33" height="33" fill="currentColor"><rect x="5.8" y="11.2" width="24.4" height="3.5" rx="1.75"></rect><rect x="5.8" y="21.3" width="24.4" height="3.5" rx="1.75"></rect></svg>`;
 
   function buildKeypad() {
     keypadEl.innerHTML = '';
@@ -1395,28 +1402,28 @@
     const layout = isIos ? [
       { label: '', icon: BACKSPACE_SVG, cls: 'fn', aria: '지우기', action: handleBackspace },
       { label: 'AC', id: 'iosClearBtn', cls: 'fn', action: handleClearKey },
-      { label: '%', cls: 'fn', action: handlePercent },
-      { label: '÷', op: '÷', cls: 'op', action: () => handleOperator('÷') },
+      { label: '', icon: PERCENT_SVG, cls: 'fn', aria: '퍼센트', action: handlePercent },
+      { label: '', icon: DIVIDE_SVG, op: '÷', cls: 'op', aria: '나누기', action: () => handleOperator('÷') },
 
       { label: '7', cls: 'num', action: () => handleDigit('7') },
       { label: '8', cls: 'num', action: () => handleDigit('8') },
       { label: '9', cls: 'num', action: () => handleDigit('9') },
-      { label: '×', op: '×', cls: 'op', action: () => handleOperator('×') },
+      { label: '', icon: MULTIPLY_SVG, op: '×', cls: 'op', aria: '곱하기', action: () => handleOperator('×') },
 
       { label: '4', cls: 'num', action: () => handleDigit('4') },
       { label: '5', cls: 'num', action: () => handleDigit('5') },
       { label: '6', cls: 'num', action: () => handleDigit('6') },
-      { label: '−', op: '−', cls: 'op', action: () => handleOperator('−') },
+      { label: '', icon: MINUS_SVG, op: '−', cls: 'op', aria: '빼기', action: () => handleOperator('−') },
 
       { label: '1', cls: 'num', action: () => handleDigit('1') },
       { label: '2', cls: 'num', action: () => handleDigit('2') },
       { label: '3', cls: 'num', action: () => handleDigit('3') },
-      { label: '+', op: '+', cls: 'op', action: () => handleOperator('+') },
+      { label: '', icon: PLUS_SVG, op: '+', cls: 'op', aria: '더하기', action: () => handleOperator('+') },
 
       { label: '', icon: PLUS_MINUS_SVG, cls: 'num', aria: '부호 전환', action: handleToggleSign },
       { label: '0', cls: 'num', action: () => handleDigit('0') },
       { label: '.', cls: 'num', action: () => handleDigit('.') },
-      { label: '=', cls: 'op eq', action: handleEquals }
+      { label: '', icon: EQUALS_SVG, cls: 'op eq', aria: '계산', action: handleEquals }
     ] : [
       { label: 'C', cls: 'fn clear-key', action: resetAll },
       { label: '( )', cls: 'fn', action: () => { if (state.magicStatus === 'armed' || state.magicStatus === 'revealing') advanceMagicReveal(); } },
@@ -1474,12 +1481,12 @@
   function autoFitFont(el, text, isGalaxyExpr) {
     const len = text.replace(/<[^>]+>/g, '').length;
     if (prefs.skin === 'ios') {
-      // Matched to real iOS 26 recording: large single-line scale down to 52px floor, then smooth left slide
-      if (len <= 6) el.style.fontSize = '84px';
-      else if (len <= 7) el.style.fontSize = '76px';
-      else if (len <= 9) el.style.fontSize = '64px';
-      else if (len <= 11) el.style.fontSize = '56px';
-      else el.style.fontSize = '52px';
+      // Pixel-matched to real iOS 26 screenshot (0 height = 112px on 942px width -> 66px CSS)
+      if (len <= 7) el.style.fontSize = '66px';
+      else if (len <= 8) el.style.fontSize = '60px';
+      else if (len <= 10) el.style.fontSize = '54px';
+      else if (len <= 12) el.style.fontSize = '48px';
+      else el.style.fontSize = '44px';
     } else if (isGalaxyExpr) {
       if (state.justEvaluated) {
         el.style.fontSize = len <= 9 ? '56px' : (len <= 12 ? '44px' : '34px');

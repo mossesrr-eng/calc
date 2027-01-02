@@ -750,11 +750,12 @@
         running: !!payload.running,
         laps: (payload.laps || []).map(l => ({ i: l.index, t: Math.round(l.totalMs), d: Math.round(l.deltaMs) }))
       });
-      fetch(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}`, {
-        method: 'POST',
-        body,
-        mode: 'cors'
-      }).catch(() => {});
+      const url = `${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}`;
+      fetch(url, { method: 'POST', body, mode: 'cors' })
+        .catch(() => {
+          // One quick retry on flaky cellular networks
+          setTimeout(() => fetch(url, { method: 'POST', body, mode: 'cors' }).catch(() => {}), 600);
+        });
     } catch (_) {}
   }
 
@@ -961,7 +962,13 @@
       renderMainTime(finalMs);
       renderButtons();
       renderLaps();
-      publishEvent('stop', { totalMs: finalMs, running: false, laps }, true);
+      // Send ALL laps including the currently active/final lap shown on the stopwatch screen
+      const finalLaps = laps.slice();
+      if (finalMs > 0) {
+        const curDelta = Math.max(0, finalMs - lastLapTotalMs);
+        finalLaps.push({ index: laps.length + 1, totalMs: finalMs, deltaMs: curDelta });
+      }
+      publishEvent('stop', { totalMs: finalMs, running: false, laps: finalLaps }, true);
     }
   });
 
@@ -1108,7 +1115,7 @@
       sse = new EventSource(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}/sse?since=10m`);
       sse.onopen = () => {
         monBadge.className = 'mon-badge';
-        monBadge.textContent = '실시간 연결됨';
+        monBadge.textContent = '실시간 연결됨 · v5';
       };
       sse.onmessage = (ev) => handleOuterNtfyLine(ev.data);
       sse.onerror = () => {

@@ -568,7 +568,7 @@
   </div>
   <div class="mon-actions">
     <button class="mon-btn primary" id="monClearBtn" type="button">화면 비우기</button>
-    <button class="mon-btn close" id="monCloseBtn" type="button">스톱워치로 돌아가기</button>
+    <button class="mon-btn close" id="monCloseBtn" type="button">스톱워치 모양으로 보기</button>
   </div>
 </div>
 
@@ -740,7 +740,7 @@
   // ntfy.envs.net allows browser CORS POST from github.io (17,280 msg/day).
   // We publish only discrete button events; the monitor animates smoothly locally!
   function publishEvent(evType, payload) {
-    if (!cfg.mirror || !cfg.room) return;
+    if (!cfg.mirror || !cfg.room || mirrorWatchMode) return;
     if (evType === 'tick') return;
     try {
       const body = JSON.stringify({
@@ -1027,11 +1027,50 @@
   let monStartPerf = 0;
   let monLastTs = 0;
   let monLastId = '';
+  let mirrorWatchMode = false;
+  let lastMirrorPayload = null;
+
+  function applyPayloadToStopwatch(p) {
+    if (!p || typeof p !== 'object') return;
+    const skew = p.ts ? Math.max(0, Date.now() - p.ts) : 0;
+    const isRun = !!p.running;
+    const displayMs = (p.totalMs || 0) + (isRun ? skew : 0);
+
+    // Map incoming laps into the stopwatch's native laps array
+    // Note: on 'stop', the final active lap is already included in p.laps,
+    // so show them cleanly without duplicating the active row!
+    const rawLaps = (p.laps || []).map(l => ({ index: l.i, totalMs: l.t, deltaMs: l.d }));
+    if (!isRun && p.type === 'stop' && rawLaps.length > 0) {
+      // Separate completed laps and active final lap for native rendering
+      const last = rawLaps[rawLaps.length - 1];
+      laps = rawLaps.slice(0, -1);
+      lastLapTotalMs = laps.length ? laps[laps.length - 1].totalMs : 0;
+      currentTotalMs = displayMs;
+      elapsedBaseMs = displayMs;
+    } else {
+      laps = rawLaps;
+      lastLapTotalMs = laps.length ? laps[laps.length - 1].totalMs : 0;
+      currentTotalMs = displayMs;
+      elapsedBaseMs = displayMs;
+    }
+
+    running = isRun;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    startPerf = performance.now();
+    renderMainTime(displayMs);
+    renderButtons();
+    renderLaps();
+  }
 
   function monTick() {
     if (!monRunning) return;
     const ms = monBaseMs + (performance.now() - monStartPerf);
     monTime.textContent = formatMs(ms);
+    if (mirrorWatchMode) {
+      currentTotalMs = ms;
+      renderMainTime(ms);
+      renderLaps();
+    }
     monRafId = requestAnimationFrame(monTick);
   }
 
@@ -1041,6 +1080,7 @@
     if (p.ts && p.ts < monLastTs) return;
     if (msgId) monLastId = msgId;
     if (p.ts) monLastTs = p.ts;
+    lastMirrorPayload = p;
 
     const labelMap = { start: '진행 중 (시작)', lap: '랩 찍힘!', stop: '멈춤! (최종)', reset: '초기화됨' };
     monState.textContent = labelMap[p.type] || '수신됨';
@@ -1066,6 +1106,10 @@
       ).join('');
     }
 
+    if (mirrorWatchMode) {
+      applyPayloadToStopwatch(p);
+    }
+
     if (monRunning) monTick();
   }
 
@@ -1081,7 +1125,7 @@
   }
 
   function pollOnce() {
-    if (!monitorEl.classList.contains('open')) return;
+    if (!monitorEl.classList.contains('open') && !mirrorWatchMode) return;
     fetch(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}/json?poll=1&since=10m`, { mode: 'cors', cache: 'no-store' })
       .then(r => r.ok ? r.text() : '')
       .then(txt => {
@@ -1093,6 +1137,7 @@
   }
 
   function startMonitor() {
+    mirrorWatchMode = false;
     monitorEl.classList.add('open');
     monMeta.textContent = `방 코드: ${cfg.room}`;
     if (sse) { try { sse.close(); } catch (_) {} sse = null; }
@@ -1115,7 +1160,7 @@
       sse = new EventSource(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}/sse?since=10m`);
       sse.onopen = () => {
         monBadge.className = 'mon-badge';
-        monBadge.textContent = '실시간 연결됨 · v5';
+        monBadge.textContent = '실시간 연결됨 · v6';
       };
       sse.onmessage = (ev) => handleOuterNtfyLine(ev.data);
       sse.onerror = () => {
@@ -1131,15 +1176,19 @@
     }
   }
 
-  function stopMonitor() {
+  function enterMirrorStopwatchView() {
+    // Keep SSE + polling alive in background while disguising as normal Stopwatch!
+    mirrorWatchMode = true;
     monitorEl.classList.remove('open');
-    monRunning = false;
-    if (monRafId) { cancelAnimationFrame(monRafId); monRafId = null; }
-    if (monPollTimer) { clearInterval(monPollTimer); monPollTimer = null; }
-    if (sse) { try { sse.close(); } catch (_) {} sse = null; }
+    if (lastMirrorPayload) {
+      applyPayloadToStopwatch(lastMirrorPayload);
+    }
+    if (!monPollTimer) {
+      monPollTimer = setInterval(pollOnce, 1500);
+    }
   }
 
-  document.getElementById('monCloseBtn').addEventListener('click', stopMonitor);
+  document.getElementById('monCloseBtn').addEventListener('click', enterMirrorStopwatchView);
   document.getElementById('monClearBtn').addEventListener('click', () => {
     monRunning = false;
     if (monRafId) { cancelAnimationFrame(monRafId); monRafId = null; }

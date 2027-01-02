@@ -404,11 +404,17 @@
     backdrop-filter: blur(30px);
     -webkit-backdrop-filter: blur(30px);
     padding: 16px 18px 18px;
-    transform: translateY(115%);
-    transition: transform .26s cubic-bezier(.22,.85,.35,1);
+    transform: translateY(140%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform .26s cubic-bezier(.22,.85,.35,1), visibility .26s ease;
     color: #fff;
   }
-  .info-sheet.open { transform: translateY(0); }
+  .info-sheet.open {
+    transform: translateY(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
   .info-handle {
     width: 38px;
     height: 4px;

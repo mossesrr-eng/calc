@@ -706,15 +706,21 @@
         cfg.room = w;
         cfg.mirror = true;
         startAsMonitor = true;
+        saveCfgKey(K_ROOM, w);
+        saveCfgKey(K_MIRROR, '1');
       } else if (r) {
         cfg.room = r;
         cfg.mirror = true;
+        saveCfgKey(K_ROOM, r);
+        saveCfgKey(K_MIRROR, '1');
       }
       if (f) {
         const p = parseCsTargets(f);
         if (p.length) {
           cfg.forceOn = true;
           cfg.targets = p;
+          saveCfgKey(K_FORCE, '1');
+          saveCfgKey(K_TARGETS, p.join(','));
         }
       }
       if ((params.has('r') || params.has('watch') || params.has('f')) && window.history && window.history.replaceState) {
@@ -723,12 +729,12 @@
     } catch (_) {}
   }
 
-  loadStored();
-  loadFromUrl();
-
   function saveCfgKey(k, v) {
     try { localStorage.setItem(k, v); } catch (_) {}
   }
+
+  loadStored();
+  loadFromUrl();
 
   // ===== Real-time mirror relay (publish ONLY discrete button events!) =====
   // ntfy.sh free tier allows 60 req / 5 min and 250 msg / day,
@@ -747,8 +753,7 @@
       fetch(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}`, {
         method: 'POST',
         body,
-        mode: 'cors',
-        keepalive: true
+        mode: 'cors'
       }).catch(() => {});
     } catch (_) {}
   }

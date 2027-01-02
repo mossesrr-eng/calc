@@ -636,7 +636,7 @@
 
 <script>
 (() => {
-  const RELAY_BASE = 'https://ntfy.sh';
+  const RELAY_BASE = 'https://ntfy.envs.net';
   const TOPIC_PREFIX = 'swpk-';
 
   const K_MIRROR  = 'sw_mirror_on';
@@ -737,8 +737,8 @@
   loadFromUrl();
 
   // ===== Real-time mirror relay (publish ONLY discrete button events!) =====
-  // ntfy.sh free tier allows 60 req / 5 min and 250 msg / day,
-  // so we never spam tick messages; the monitor animates smoothly locally!
+  // ntfy.envs.net allows browser CORS POST from github.io (17,280 msg/day).
+  // We publish only discrete button events; the monitor animates smoothly locally!
   function publishEvent(evType, payload) {
     if (!cfg.mirror || !cfg.room) return;
     if (evType === 'tick') return;

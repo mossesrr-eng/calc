@@ -1,4 +1,4 @@
-const CACHE = 'sw-pwa-v3';
+const CACHE = 'sw-pwa-v4';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.json'])));
   self.skipWaiting();
@@ -9,6 +9,6 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const url = e.request.url;
-  if (url.includes('ntfy.sh')) return;
+  if (url.includes('ntfy.envs.net') || url.includes('ntfy.sh')) return;
   e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });

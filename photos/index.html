@@ -861,60 +861,62 @@
   const K_ROOM = 'wt_room';
   const K_SYNC_META = 'wt_sync_meta';
 
-  // Full edge-to-edge 5-column iOS 26 library (85 tiles = 17 full rows; 19 distinct daily photos + 1 watch photo at row 6 col 3)
+  // 45/45 COMPLETELY UNIQUE real photos (44 distinct daily photos + 1 magic watch photo at index 27 = row 6 col 3). ZERO duplicates!
   const DAILY = [
-    { src: 'daily-1.jpg',  date: '2026년 11월 24일', time: '오후 2:05',  loc: '안산시 단원구' },
-    { src: 'daily-2.jpg',  date: '2026년 11월 27일', time: '오후 4:42',  loc: '안산시 상록구' },
-    { src: 'daily-3.jpg',  date: '2026년 11월 29일', time: '오전 11:20', loc: '안산시 단원구' },
-    { src: 'daily-4.jpg',  date: '2026년 12월 2일',  time: '오후 6:51',  loc: '안산시 고잔동' },
-    { src: 'daily-5.jpg',  date: '2026년 12월 5일',  time: '오후 5:14',  loc: '서울 영등포구' },
-    { src: 'daily-6.jpg',  date: '2026년 12월 7일',  time: '오후 3:08',  loc: '안산시 단원구' },
-    { src: 'daily-7.jpg',  date: '2026년 12월 9일',  time: '오후 8:32',  loc: '안산시 상록구' },
-    { src: 'daily-8.jpg',  date: '2026년 12월 11일', time: '오전 10:15', loc: '안산시 단원구' },
-    { src: 'daily-9.jpg',  date: '2026년 12월 13일', time: '오후 1:47',  loc: '안산시 고잔동' },
-    { src: 'daily-10.jpg', date: '2026년 12월 15일', time: '오후 3:29',  loc: '안산시 단원구' },
-    { src: 'daily-11.jpg', date: '2026년 12월 17일', time: '오후 4:06',  loc: '안산시 상록구' },
-    { src: 'daily-12.jpg', date: '2026년 12월 19일', time: '오후 7:12',  loc: '안산시 중앙동' },
-    { src: 'daily-13.jpg', date: '2026년 12월 20일', time: '오후 1:18',  loc: '서울 여의도' },
-    { src: 'daily-14.jpg', date: '2026년 12월 21일', time: '오후 3:44',  loc: '제주 애월' },
-    { src: 'daily-15.jpg', date: '2026년 12월 22일', time: '오후 5:02',  loc: '서울 한강' },
-    { src: 'daily-16.jpg', date: '2026년 12월 24일', time: '오전 9:35',  loc: '안산시 단원구' },
-    { src: 'daily-17.jpg', date: '2026년 12월 25일', time: '오후 9:14',  loc: '서울 반포' },
-    { src: 'daily-18.jpg', date: '2026년 12월 26일', time: '오후 2:55',  loc: '안산시 호수공원' },
-    { src: 'daily-19.jpg', date: '2026년 12월 28일', time: '오후 12:38', loc: '안산시 고잔동' }
+    { src: 'daily-1.jpg',  date: '2026년 10월 11일', time: '오후 2:05',  loc: '안산시 단원구' },
+    { src: 'daily-2.jpg',  date: '2026년 10월 14일', time: '오후 4:42',  loc: '안산시 상록구' },
+    { src: 'daily-3.jpg',  date: '2026년 10월 16일', time: '오전 11:20', loc: '안산시 단원구' },
+    { src: 'daily-4.jpg',  date: '2026년 10월 19일', time: '오후 6:51',  loc: '안산시 고잔동' },
+    { src: 'daily-5.jpg',  date: '2026년 10월 22일', time: '오후 5:14',  loc: '서울 영등포구' },
+    { src: 'daily-6.jpg',  date: '2026년 10월 25일', time: '오후 3:08',  loc: '안산시 단원구' },
+    { src: 'daily-7.jpg',  date: '2026년 10월 28일', time: '오후 8:32',  loc: '안산시 상록구' },
+    { src: 'daily-8.jpg',  date: '2026년 11월 1일',  time: '오전 10:15', loc: '안산시 단원구' },
+    { src: 'daily-9.jpg',  date: '2026년 11월 3일',  time: '오후 1:47',  loc: '안산시 고잔동' },
+    { src: 'daily-10.jpg', date: '2026년 11월 5일',  time: '오후 3:29',  loc: '안산시 단원구' },
+    { src: 'daily-11.jpg', date: '2026년 11월 7일',  time: '오후 4:06',  loc: '안산시 상록구' },
+    { src: 'daily-12.jpg', date: '2026년 11월 9일',  time: '오후 7:12',  loc: '안산시 중앙동' },
+    { src: 'daily-13.jpg', date: '2026년 11월 10일', time: '오후 1:18',  loc: '서울 여의도' },
+    { src: 'daily-14.jpg', date: '2026년 11월 12일', time: '오후 3:44',  loc: '제주 애월' },
+    { src: 'daily-15.jpg', date: '2026년 11월 14일', time: '오후 5:02',  loc: '서울 한강' },
+    { src: 'daily-16.jpg', date: '2026년 11월 16일', time: '오전 9:35',  loc: '안산시 단원구' },
+    { src: 'daily-17.jpg', date: '2026년 11월 18일', time: '오후 9:14',  loc: '서울 반포' },
+    { src: 'daily-18.jpg', date: '2026년 11월 20일', time: '오후 2:55',  loc: '안산시 호수공원' },
+    { src: 'daily-19.jpg', date: '2026년 11월 22일', time: '오후 12:38', loc: '안산시 고잔동' },
+    { src: 'daily-20.jpg', date: '2026년 11월 24일', time: '오후 7:45',  loc: '안산시 중앙동' },
+    { src: 'daily-21.jpg', date: '2026년 11월 26일', time: '오후 3:10',  loc: '서울 합정' },
+    { src: 'daily-22.jpg', date: '2026년 11월 27일', time: '오후 2:28',  loc: '안산시 고잔동' },
+    { src: 'daily-23.jpg', date: '2026년 11월 29일', time: '오후 1:52',  loc: '안산시 호수공원' },
+    { src: 'daily-24.jpg', date: '2026년 12월 1일',  time: '오후 4:15',  loc: '광명시 일직동' },
+    { src: 'daily-25.jpg', date: '2026년 12월 3일',  time: '오전 10:40', loc: '안산시 상록구' },
+    { src: 'daily-26.jpg', date: '2026년 12월 5일',  time: '오후 2:19',  loc: '서울 연남동' },
+    { src: 'daily-27.jpg', date: '2026년 12월 6일',  time: '오후 5:33',  loc: '인천 중구' },
+    { src: 'daily-28.jpg', date: '2026년 12월 8일',  time: '오후 3:05',  loc: '안산시 단원구' },
+    { src: 'daily-29.jpg', date: '2026년 12월 10일', time: '오후 6:18',  loc: '서울 익선동' },
+    { src: 'daily-30.jpg', date: '2026년 12월 11일', time: '오후 7:02',  loc: '안산시 고잔동' },
+    { src: 'daily-31.jpg', date: '2026년 12월 13일', time: '오전 11:48', loc: '강원 강릉' },
+    { src: 'daily-32.jpg', date: '2026년 12월 14일', time: '오후 2:31',  loc: '서울 삼청동' },
+    { src: 'daily-33.jpg', date: '2026년 12월 16일', time: '오후 12:44', loc: '안산시 중앙동' },
+    { src: 'daily-34.jpg', date: '2026년 12월 18일', time: '오후 6:56',  loc: '경기 가평' },
+    { src: 'daily-35.jpg', date: '2026년 12월 19일', time: '오후 8:21',  loc: '서울 성수동' },
+    { src: 'daily-36.jpg', date: '2026년 12월 20일', time: '오후 3:12',  loc: '경기 수원' },
+    { src: 'daily-37.jpg', date: '2026년 12월 22일', time: '오후 4:09',  loc: '안산시 단원구' },
+    { src: 'daily-38.jpg', date: '2026년 12월 23일', time: '오후 5:27',  loc: '안산시 대부도' },
+    { src: 'daily-39.jpg', date: '2026년 12월 24일', time: '오후 7:38',  loc: '안산시 고잔동' },
+    { src: 'daily-40.jpg', date: '2026년 12월 25일', time: '오후 1:54',  loc: '전남 담양' },
+    { src: 'daily-41.jpg', date: '2026년 12월 26일', time: '오후 3:41',  loc: '서울 북촌' },
+    { src: 'daily-42.jpg', date: '2026년 12월 27일', time: '오전 11:13', loc: '경기 시흥' },
+    { src: 'daily-43.jpg', date: '2026년 12월 28일', time: '오후 2:07',  loc: '부산 해운대' },
+    { src: 'daily-44.jpg', date: '2026년 12월 29일', time: '오전 10:52', loc: '광명시 일직동' }
   ];
-  // Fixed balanced order so no two identical photos ever sit close in the 5-col grid
   const WATCH_INDEX = 27;
-  const TOTAL_TILES = 85;
   const PHOTOS = [];
-  let deck = [];
-  function nextUniqueDaily(rowPrevSet) {
-    if (deck.length < 5) {
-      const fresh = DAILY.map((_, i) => i);
-      // Deterministic pseudo-shuffle so layout stays consistent like a real library
-      for (let i = fresh.length - 1; i > 0; i--) {
-        const j = (i * 7 + PHOTOS.length * 3 + 5) % (i + 1);
-        [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
-      }
-      deck = deck.concat(fresh);
-    }
-    const pickPos = deck.findIndex(idx => !rowPrevSet.has(idx));
-    const idx = deck.splice(pickPos >= 0 ? pickPos : 0, 1)[0];
-    return idx;
-  }
-  const recentSet = new Set();
-  const recentQueue = [];
-  for (let i = 0; i < TOTAL_TILES; i++) {
+  let dPtr = 0;
+  for (let i = 0; i < DAILY.length + 1; i++) {
     if (i === WATCH_INDEX) {
       PHOTOS.push({ src: 'watch.jpg', isWatch: true, date: '2026년 12월 29일', time: '오후 7:23', file: 'IMG_4812.JPG', loc: '안산시 단원구' });
     } else {
-      const dIdx = nextUniqueDaily(recentSet);
-      recentQueue.push(dIdx);
-      recentSet.add(dIdx);
-      if (recentQueue.length > 10) {
-        recentSet.delete(recentQueue.shift());
-      }
-      PHOTOS.push({ ...DAILY[dIdx], file: `IMG_${4710 + i}.JPG` });
+      PHOTOS.push({ ...DAILY[dPtr], file: `IMG_${4740 + i}.JPG` });
+      dPtr++;
     }
   }
   let currentIdx = WATCH_INDEX;

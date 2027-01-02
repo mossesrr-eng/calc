@@ -1,0 +1,10 @@
+{
+  "name": "시계",
+  "short_name": "시계",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait"
+}

@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#000000" />
+<link rel="manifest" href="./manifest.json" />
+<title>스톱워치</title>
+<style>
+  :root {
+    --bg: #000000;
+    --text: #ffffff;
+    --muted: #8e8e93;
+    --sep: rgba(255,255,255,0.12);
+    --green-fg: #30d158;
+    --red-fg: #ff453a;
+    --orange: #ff9f0a;
+    --galaxy-blue: #4f7cff;
+    --sheet-bg: #1c1c1e;
+    --card-bg: #2c2c2e;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding-top: env(safe-area-inset-top, 12px);
+    padding-bottom: max(18px, calc(env(safe-area-inset-bottom, 12px) + 6px));
+    position: relative;
+    background: var(--bg);
+  }
+
+  /* ===== Display Carousel (Digital / Analog) ===== */
+  .display-area {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 36vh;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    position: relative;
+    padding: 0 12px;
+    margin-top: max(12px, 5vh);
+  }
+
+  .slides {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .slide {
+    width: 100%;
+    height: 100%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .slide.active { display: flex; }
+
+  .digital-wrap {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+  }
+
+  .main-time {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    font-weight: 100;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--text);
+    white-space: nowrap;
+    font-size: clamp(68px, 21.8vw, 94px);
+    transition: opacity 0.12s;
+  }
+  body.skin-galaxy .main-time {
+    font-weight: 300;
+    font-size: clamp(54px, 18vw, 76px);
+    letter-spacing: -0.015em;
+  }
+  .main-time.long-time {
+    font-size: clamp(48px, 15.5vw, 70px);
+  }
+
+  .galaxy-cs { font-size: 0.68em; color: #b4b8c2; font-weight: 300; }
+  .galaxy-sub-time {
+    display: none;
+    margin-top: 10px;
+    font-variant-numeric: tabular-nums;
+    font-size: 17px;
+    color: #8e94a0;
+  }
+  body.skin-galaxy .galaxy-sub-time.visible { display: block; }
+
+  .digital-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .analog-wrap {
+    width: min(76vw, 290px);
+    height: min(76vw, 290px);
+    position: relative;
+  }
+  .analog-wrap svg { width: 100%; height: 100%; display: block; }
+
+  /* Controls row */
+  .controls {
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 10px 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+  }
+  body.skin-galaxy .controls {
+    padding: 12px 28px 22px;
+    justify-content: space-evenly;
+    gap: 18px;
+  }
+
+  /* iOS 26 Liquid Glass solid circular buttons */
+  .ios-btn-ring {
+    width: clamp(78px, 21.5vw, 88px);
+    height: clamp(78px, 21.5vw, 88px);
+    border-radius: 50%;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+  }
+  .ios-btn {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: none;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.12), inset 0 -0.5px 0 rgba(255,255,255,0.04);
+    transition: filter 0.08s, transform 0.08s;
+  }
+  .ios-btn:active { filter: brightness(1.22); transform: scale(0.96); }
+
+  .ios-btn-ring.left-dis .ios-btn { background: #1c1c1e; color: #78787d; }
+  .ios-btn-ring.left-on .ios-btn { background: #2c2c2e; color: #ffffff; }
+  .ios-btn-ring.start .ios-btn {
+    background: #122914;
+    color: #30d158;
+    box-shadow: inset 0 0.5px 0 rgba(48,209,88,0.18), inset 0 -0.5px 0 rgba(48,209,88,0.05);
+  }
+  .ios-btn-ring.stop .ios-btn {
+    background: #361311;
+    color: #ff453a;
+    box-shadow: inset 0 0.5px 0 rgba(255,69,58,0.2), inset 0 -0.5px 0 rgba(255,69,58,0.06);
+  }
+
+  /* Galaxy pill buttons */
+  body.skin-galaxy .ios-btn-ring {
+    width: 132px;
+    height: 50px;
+    border-radius: 999px;
+  }
+  body.skin-galaxy .ios-btn { border-radius: 999px; font-size: 16px; font-weight: 600; box-shadow: none; }
+  body.skin-galaxy .ios-btn-ring.left-dis .ios-btn { background: #22242a; color: #5b606b; }
+  body.skin-galaxy .ios-btn-ring.left-on .ios-btn { background: #30343e; color: #eef0f5; }
+  body.skin-galaxy .ios-btn-ring.start .ios-btn { background: var(--galaxy-blue); color: #ffffff; }
+  body.skin-galaxy .ios-btn-ring.stop .ios-btn { background: #e14b4b; color: #ffffff; }
+
+  /* Page dots */
+  .pager-dots {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+  body.skin-galaxy .pager-dots { display: none; }
+  .dot {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.34);
+  }
+  .dot.active { background: #ffffff; }
+
+  /* Lap list */
+  .lap-list {
+    flex: 1 1 auto;
+    width: calc(100% - 32px);
+    margin: 0 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0;
+    border-top: 0.5px solid rgba(255,255,255,0.1);
+  }
+  body.skin-galaxy .lap-list { width: 100%; margin: 0; border-top: none; padding: 0 24px; }
+
+  .lap-header {
+    display: none;
+    font-size: 13px;
+    color: #7d8390;
+    padding: 8px 4px 10px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.08);
+    grid-template-columns: 56px 1fr 1fr;
+    text-align: right;
+  }
+  .lap-header span:first-child { text-align: left; }
+  body.skin-galaxy .lap-header.visible { display: grid; }
+
+  .lap-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    border-bottom: 0.5px solid var(--sep);
+    font-variant-numeric: tabular-nums;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .lap-row.fastest { color: var(--green-fg); }
+  .lap-row.slowest { color: var(--red-fg); }
+
+  body.skin-galaxy .lap-row {
+    display: grid;
+    grid-template-columns: 56px 1fr 1fr;
+    text-align: right;
+    height: 42px;
+    font-size: 15px;
+    border-bottom: none;
+    color: #dfe2ea;
+  }
+  body.skin-galaxy .lap-row .lap-label { text-align: left; color: #9ea4b0; }
+  body.skin-galaxy .lap-row .lap-delta { display: block; color: #9ea4b0; }
+  body.skin-galaxy .lap-row.fastest .lap-label,
+  body.skin-galaxy .lap-row.fastest .lap-time { color: #7fa7ff; }
+  body.skin-galaxy .lap-row.slowest .lap-label,
+  body.skin-galaxy .lap-row.slowest .lap-time { color: #ff7676; }
+  .lap-delta { display: none; }
+
+  .galaxy-top {
+    display: none;
+    width: 100%;
+    padding: 12px 24px 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #f4f5f7;
+    justify-content: space-between;
+    align-items: center;
+  }
+  body.skin-galaxy .galaxy-top { display: flex; }
+
+  /* Floating iOS 26 Liquid Glass Pill Tab Bar */
+  .tab-bar {
+    flex: 0 0 auto;
+    width: calc(100% - 40px);
+    margin: 6px 20px 0;
+    height: 62px;
+    border-radius: 999px;
+    border: 0.5px solid rgba(255,255,255,0.16);
+    background: rgba(34, 34, 36, 0.84);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.18), 0 8px 28px rgba(0,0,0,0.45);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    padding: 4px;
+    gap: 2px;
+  }
+  body.skin-galaxy .tab-bar {
+    width: 100%; margin: 0; border-radius: 0; border: none; box-shadow: none;
+    backdrop-filter: none; background: #000; height: 60px; padding: 4px 6px 2px;
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; color: #fff; font-size: 10.5px; font-weight: 500;
+    background: none; border: none; border-radius: 999px;
+    padding: 4px 0; cursor: pointer; font-family: inherit; height: 52px;
+  }
+  .tab svg { width: 22px; height: 22px; }
+  .tab.active {
+    color: var(--orange);
+    background: rgba(255,255,255,0.10);
+    box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.12);
+  }
+  body.skin-galaxy .tab { font-size: 12px; color: #8c919c; gap: 0; height: auto; min-height: 44px; border-radius: 0; }
+  body.skin-galaxy .tab svg { display: none; }
+  body.skin-galaxy .tab.active { color: #fff; font-weight: 600; background: none; box-shadow: none; }
+  body.skin-galaxy .tab.active::after { content: ""; width: 24px; height: 2.5px; border-radius: 2px; background: #fff; margin-top: 4px; }
+
+  /* ===== Monitor (Performer Peek Screen) ===== */
+  .monitor {
+    position: fixed;
+    inset: 0;
+    background: #0a0b0e;
+    color: #fff;
+    display: none;
+    flex-direction: column;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: max(18px, env(safe-area-inset-top, 18px)) 18px max(22px, env(safe-area-inset-bottom, 22px));
+    z-index: 950;
+  }
+  .monitor.open { display: flex; }
+  .mon-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .mon-title { font-size: 18px; font-weight: 700; }
+  .mon-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(48,209,88,0.16); color: #30d158;
+  }
+  .mon-badge.wait { background: rgba(255,159,10,0.16); color: #ff9f0a; }
+  .mon-badge.off { background: rgba(142,142,147,0.2); color: #aeaeb2; }
+  .mon-card {
+    background: #16181f;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px;
+    padding: 20px 16px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  .mon-state { font-size: 13px; color: #8e94a0; margin-bottom: 6px; }
+  .mon-time {
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(46px, 14vw, 66px);
+    font-weight: 200;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  .mon-time.stopped { color: #ff453a; }
+  .mon-time.running { color: #30d158; }
+  .mon-meta { font-size: 12px; color: #7d8390; margin-top: 8px; }
+  .mon-laps {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    background: #16181f;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+  }
+  .mon-laps-title { font-size: 13px; color: #8e94a0; margin-bottom: 8px; font-weight: 600; }
+  .mon-lap-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 0.5px solid rgba(255,255,255,0.08);
+    font-variant-numeric: tabular-nums; font-size: 18px;
+  }
+  .mon-lap-item:last-child { border-bottom: none; }
+  .mon-lap-empty { color: #636366; font-size: 14px; padding: 20px 0; text-align: center; }
+  .mon-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mon-btn {
+    border: none; border-radius: 12px; padding: 13px;
+    font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+    min-height: 46px;
+  }
+  .mon-btn.primary { background: #2c2f3a; color: #fff; }
+  .mon-btn.close { background: #ff9f0a; color: #000; }
+
+  /* ===== Hidden Settings Sheet ===== */
+  .sheet-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none; align-items: flex-end; justify-content: center;
+    z-index: 999;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 520px; max-height: 90vh;
+    background: var(--sheet-bg);
+    border-radius: 22px 22px 0 0;
+    padding: 12px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto; color: #fff;
+    border-top: 0.5px solid rgba(255,255,255,0.16);
+  }
+  .sheet-grab { width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.28); margin: 0 auto 14px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .sheet-title { font-size: 18px; font-weight: 700; }
+  .sheet-close {
+    background: var(--card-bg); color: #fff; border: none; border-radius: 999px;
+    padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 36px;
+  }
+  .group { background: var(--card-bg); border-radius: 14px; padding: 13px 14px; margin-bottom: 12px; }
+  .group-label { font-size: 13px; color: #aeaeb2; margin-bottom: 8px; font-weight: 500; }
+  .text-input {
+    width: 100%; background: #1c1c1e; color: #fff;
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 10px;
+    padding: 11px 12px; font-size: 16px; font-family: inherit; outline: none;
+    -webkit-user-select: text; user-select: text;
+  }
+  .text-input:focus { border-color: var(--orange); }
+  .hint { font-size: 12px; color: #8e8e93; margin-top: 7px; line-height: 1.45; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg.two { grid-template-columns: repeat(2, 1fr); }
+  .seg button {
+    background: #1c1c1e; color: #d1d1d6;
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+    padding: 10px 6px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit; min-height: 42px;
+  }
+  .seg button.active { background: var(--orange); color: #000; border-color: var(--orange); }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .toggle-title { font-size: 15px; font-weight: 500; }
+  .toggle-sub { font-size: 12px; color: #8e8e93; margin-top: 2px; }
+  .switch {
+    width: 50px; height: 30px; border-radius: 999px; background: #3a3a3c;
+    border: none; position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.16s;
+  }
+  .switch::after {
+    content: ""; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+    position: absolute; top: 3px; left: 3px; transition: transform 0.16s;
+  }
+  .switch.on { background: #30d158; }
+  .switch.on::after { transform: translateX(20px); }
+  .url-box {
+    background: #141416; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #64d2ff;
+    word-break: break-all; line-height: 1.4; -webkit-user-select: text; user-select: text;
+  }
+  .action-btn {
+    width: 100%; background: #0a84ff; color: #fff; border: none; border-radius: 12px;
+    padding: 12px; font-size: 15px; font-weight: 600; cursor: pointer;
+    margin-top: 9px; font-family: inherit; min-height: 44px;
+  }
+  .action-btn.orange { background: var(--orange); color: #000; }
+  .action-btn.secondary { background: #3a3a3c; color: #fff; margin-top: 8px; }
+  .toast { text-align: center; font-size: 13px; color: #30d158; margin-top: 8px; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="galaxy-top">
+    <span>스톱워치</span>
+    <span style="font-size:18px;color:#8e94a0;letter-spacing:2px;">⋮</span>
+  </div>
+
+  <!-- Display -->
+  <div class="display-area">
+    <div class="slides">
+      <div class="slide active" id="slideDigital">
+        <div class="digital-col">
+          <div class="digital-wrap" id="timePressTarget">
+            <div class="main-time" id="mainTime">00:00.00</div>
+          </div>
+          <div class="galaxy-sub-time" id="galaxySubTime">00:00.00</div>
+        </div>
+      </div>
+      <div class="slide" id="slideAnalog">
+        <div class="analog-wrap">
+          <svg id="analogSvg" viewBox="0 0 300 300"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="ios-btn-ring left-dis" id="leftRing">
+      <button class="ios-btn" id="leftBtn" type="button">랩</button>
+    </div>
+
+    <div class="pager-dots" id="pagerDots" aria-label="화면 전환">
+      <span class="dot active" id="dot0"></span>
+      <span class="dot" id="dot1"></span>
+    </div>
+
+    <div class="ios-btn-ring start" id="rightRing">
+      <button class="ios-btn" id="rightBtn" type="button">시작</button>
+    </div>
+  </div>
+
+  <!-- Laps -->
+  <div class="lap-list">
+    <div class="lap-header" id="lapHeader">
+      <span>구간</span>
+      <span>구간 기록</span>
+      <span>전체 시간</span>
+    </div>
+    <div id="lapRows"></div>
+  </div>
+
+  <!-- Bottom Tabs -->
+  <nav class="tab-bar" aria-label="시계 메뉴">
+    <button class="tab" type="button" id="tabWorld">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg>
+      <span id="tabWorldLabel">세계 시계</span>
+    </button>
+    <button class="tab" type="button" id="tabAlarm">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5.2 4.2 3.2 6.2M18.8 4.2l2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="13" r="8.2" fill="currentColor"/><path d="M12 8.5V13l2.6 2" stroke="#1f1f22" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>알람</span>
+    </button>
+    <button class="tab active" type="button" id="tabStopwatch">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="9.5" y="1.8" width="5" height="2" rx="1" fill="currentColor"/><path d="M17.8 6.1 19.3 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="13.2" r="8.2" fill="currentColor"/><path d="M12 8.4v4.8" stroke="#2c2c2f" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>스톱워치</span>
+    </button>
+    <button class="tab" type="button" id="tabTimer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5a8.5 8.5 0 1 1-6.5 3.1"/><path d="M12 12 8.8 8.8"/></svg>
+      <span>타이머</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Performer Real-Time Monitor Screen -->
+<div class="monitor" id="monitor">
+  <div class="mon-head">
+    <div class="mon-title">내 폰 실시간 수신</div>
+    <div class="mon-badge wait" id="monBadge">대기 중</div>
+  </div>
+  <div class="mon-card">
+    <div class="mon-state" id="monState">관객이 시작·랩·중단을 누르면 여기에 바로 떠요</div>
+    <div class="mon-time" id="monTime">00:00.00</div>
+    <div class="mon-meta" id="monMeta">방 코드: -</div>
+  </div>
+  <div class="mon-laps">
+    <div class="mon-laps-title">관객 랩(타임 랩) 기록</div>
+    <div id="monLapList"><div class="mon-lap-empty">아직 찍힌 랩이 없어요</div></div>
+  </div>
+  <div class="mon-actions">
+    <button class="mon-btn primary" id="monClearBtn" type="button">화면 비우기</button>
+    <button class="mon-btn close" id="monCloseBtn" type="button">스톱워치로 돌아가기</button>
+  </div>
+</div>
+
+<!-- Hidden Settings Sheet -->
+<div class="sheet-backdrop" id="sheetBackdrop">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">비밀 설정 · 스톱워치</div>
+      <button class="sheet-close" id="sheetClose" type="button">완료</button>
+    </div>
+
+    <!-- Real-time Mirroring (Syncro-style Peek) -->
+    <div class="group">
+      <div class="toggle-row" style="margin-bottom:10px;">
+        <div>
+          <div class="toggle-title">실시간 미러링 (관객 → 내 폰)</div>
+          <div class="toggle-sub">관객이 무작위로 멈춘 시간·랩을 내 폰으로 그대로 받아요</div>
+        </div>
+        <button class="switch on" id="mirrorSwitch" type="button" aria-label="실시간 미러링"></button>
+      </div>
+      <div class="group-label">방 코드 (내 폰과 관객 폰을 잇는 비밀 키)</div>
+      <input class="text-input" id="roomInput" type="text" placeholder="예: m4r9k2" />
+      <button class="action-btn orange" id="openMonitorBtn" type="button">내 폰 수신 화면(모니터) 열기</button>
+      <button class="action-btn secondary" id="newRoomBtn" type="button">새 방 코드 뽑기</button>
+      <div class="group-label" style="margin-top:12px;">관객 폰 · NFC 태그용 주소 (길게 눌러 복사)</div>
+      <div class="url-box" id="shareUrlBox"></div>
+      <div class="hint">실시간 전송은 <strong>GitHub Pages 주소</strong>로 열었을 때 작동해요. (피클 미니앱 안에서는 보안상 외부 통신이 차단돼서 UI 미리보기만 가능해요.)</div>
+    </div>
+
+    <!-- Optional Centisecond Force -->
+    <div class="group">
+      <div class="toggle-row" style="margin-bottom:10px;">
+        <div>
+          <div class="toggle-title">선택: 뒷 2자리 포스 (.00~.99)</div>
+          <div class="toggle-sub">끄면 100% 순수 무작위 피크 전용으로 작동해요</div>
+        </div>
+        <button class="switch" id="forceSwitch" type="button" aria-label="뒷 2자리 포스"></button>
+      </div>
+      <div id="forceOptions">
+        <div class="group-label">강제할 뒷 2자리 (쉼표 구분)</div>
+        <input class="text-input" id="targetsInput" type="text" inputmode="decimal" placeholder="예: 38 또는 05, 14, 27" />
+        <div class="group-label" style="margin-top:10px;">적용 위치</div>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-val="both">랩 + 중단</button>
+          <button type="button" data-val="lap">랩만</button>
+          <button type="button" data-val="stop">중단만</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-label">위장 스킨</div>
+      <div class="seg" id="skinSeg">
+        <button type="button" data-val="auto">자동 감지</button>
+        <button type="button" data-val="ios">iPhone</button>
+        <button type="button" data-val="galaxy">Galaxy</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="hint" style="text-align:center;">설정창 열기: 상단 <strong>00:00.00 숫자 0.65초 길게 누르기</strong></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const RELAY_BASE = 'https://ntfy.sh';
+  const TOPIC_PREFIX = 'swpk-';
+
+  const K_MIRROR  = 'sw_mirror_on';
+  const K_ROOM    = 'sw_mirror_room';
+  const K_FORCE   = 'sw_force_on';
+  const K_TARGETS = 'sw_force_targets';
+  const K_MODE    = 'sw_force_mode';
+  const K_SKIN    = 'sw_force_skin';
+
+  function genRoom() {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let s = '';
+    for (let i = 0; i < 8; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+
+  function sanitizeRoom(raw) {
+    return (raw || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+  }
+
+  function parseCsTargets(raw) {
+    if (!raw) return [];
+    return raw.split(/[\s,;/|]+/)
+      .map(s => s.replace(/[^\d]/g, ''))
+      .filter(Boolean)
+      .map(s => String(Math.min(99, parseInt(s, 10))).padStart(2, '0'));
+  }
+
+  let cfg = {
+    mirror: true,
+    room: genRoom(),
+    forceOn: false,
+    targets: ['38'],
+    mode: 'both',
+    skin: 'auto'
+  };
+
+  let startAsMonitor = false;
+
+  function loadStored() {
+    try {
+      const mr = localStorage.getItem(K_MIRROR);
+      if (mr === '1' || mr === '0') cfg.mirror = (mr === '1');
+      const rm = sanitizeRoom(localStorage.getItem(K_ROOM));
+      if (rm) cfg.room = rm;
+      const fo = localStorage.getItem(K_FORCE);
+      if (fo === '1' || fo === '0') cfg.forceOn = (fo === '1');
+      const t = localStorage.getItem(K_TARGETS);
+      if (t !== null) {
+        const p = parseCsTargets(t);
+        if (p.length) cfg.targets = p;
+      }
+      const m = localStorage.getItem(K_MODE);
+      if (m === 'both' || m === 'lap' || m === 'stop') cfg.mode = m;
+      const s = localStorage.getItem(K_SKIN);
+      if (s === 'auto' || s === 'ios' || s === 'galaxy') cfg.skin = s;
+    } catch (_) {}
+  }
+
+  function loadFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const r = sanitizeRoom(params.get('r') || '');
+      const w = sanitizeRoom(params.get('watch') || '');
+      const f = params.get('f') || '';
+      if (w) {
+        cfg.room = w;
+        cfg.mirror = true;
+        startAsMonitor = true;
+      } else if (r) {
+        cfg.room = r;
+        cfg.mirror = true;
+      }
+      if (f) {
+        const p = parseCsTargets(f);
+        if (p.length) {
+          cfg.forceOn = true;
+          cfg.targets = p;
+        }
+      }
+      if ((params.has('r') || params.has('watch') || params.has('f')) && window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (_) {}
+  }
+
+  loadStored();
+  loadFromUrl();
+
+  function saveCfgKey(k, v) {
+    try { localStorage.setItem(k, v); } catch (_) {}
+  }
+
+  // ===== Real-time mirror relay (publish) =====
+  let lastStreamSend = 0;
+  function publishEvent(evType, payload, forceSend) {
+    if (!cfg.mirror || !cfg.room) return;
+    const now = Date.now();
+    if (!forceSend && now - lastStreamSend < 450) return;
+    lastStreamSend = now;
+    try {
+      const body = JSON.stringify({
+        type: evType,
+        ts: now,
+        totalMs: Math.round(payload.totalMs || 0),
+        running: !!payload.running,
+        laps: (payload.laps || []).map(l => ({ i: l.index, t: Math.round(l.totalMs), d: Math.round(l.deltaMs) }))
+      });
+      fetch(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}`, {
+        method: 'POST',
+        body,
+        mode: 'cors',
+        keepalive: true
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  // ===== Skin =====
+  function resolveSkin() {
+    if (cfg.skin === 'ios' || cfg.skin === 'galaxy') return cfg.skin;
+    return /android/i.test(navigator.userAgent || '') ? 'galaxy' : 'ios';
+  }
+  function applySkin() {
+    const sk = resolveSkin();
+    document.body.classList.toggle('skin-galaxy', sk === 'galaxy');
+    const tw = document.getElementById('tabWorldLabel');
+    if (tw) tw.textContent = sk === 'galaxy' ? '세계시간' : '세계 시계';
+    if (sk === 'galaxy' && currentSlide === 1) setSlide(0);
+    renderButtons();
+    renderLaps();
+  }
+
+  // ===== Stopwatch state =====
+  let running = false;
+  let rafId = null;
+  let startPerf = 0;
+  let elapsedBaseMs = 0;
+  let currentTotalMs = 0;
+  let lastLapTotalMs = 0;
+  let laps = [];
+  let queueIdx = 0;
+  let currentSlide = 0;
+
+  const mainTimeEl = document.getElementById('mainTime');
+  const galaxySubEl = document.getElementById('galaxySubTime');
+  const leftRing = document.getElementById('leftRing');
+  const rightRing = document.getElementById('rightRing');
+  const leftBtn = document.getElementById('leftBtn');
+  const rightBtn = document.getElementById('rightBtn');
+  const lapHeader = document.getElementById('lapHeader');
+  const lapRows = document.getElementById('lapRows');
+  const analogSvg = document.getElementById('analogSvg');
+
+  function buildAnalogDial() {
+    const cx = 150, cy = 150, r = 136;
+    let out = '';
+    for (let i = 0; i < 240; i++) {
+      const ang = (i / 240) * Math.PI * 2 - Math.PI / 2;
+      const isMajor = i % 20 === 0, isSec = i % 4 === 0;
+      const r1 = r - (isMajor ? 14 : (isSec ? 10 : 5));
+      out += `<line x1="${(cx+Math.cos(ang)*r1).toFixed(1)}" y1="${(cy+Math.sin(ang)*r1).toFixed(1)}" x2="${(cx+Math.cos(ang)*r).toFixed(1)}" y2="${(cy+Math.sin(ang)*r).toFixed(1)}" stroke="${isSec?'#fff':'rgba(255,255,255,0.45)'}" stroke-width="${isMajor?2.2:(isSec?1.5:1)}" />`;
+    }
+    for (let s = 5; s <= 60; s += 5) {
+      const ang = (s / 60) * Math.PI * 2 - Math.PI / 2;
+      out += `<text x="${(cx+Math.cos(ang)*(r-30)).toFixed(1)}" y="${(cy+Math.sin(ang)*(r-30)).toFixed(1)}" fill="#fff" font-size="18" text-anchor="middle" dominant-baseline="central">${s}</text>`;
+    }
+    const sCy = 104, sr = 34;
+    for (let i = 0; i < 30; i++) {
+      const ang = (i / 30) * Math.PI * 2 - Math.PI / 2;
+      const isMajor = i % 5 === 0, r1 = sr - (isMajor ? 7 : 4);
+      out += `<line x1="${(cx+Math.cos(ang)*r1).toFixed(1)}" y1="${(sCy+Math.sin(ang)*r1).toFixed(1)}" x2="${(cx+Math.cos(ang)*sr).toFixed(1)}" y2="${(sCy+Math.sin(ang)*sr).toFixed(1)}" stroke="${isMajor?'#fff':'rgba(255,255,255,0.5)'}" stroke-width="${isMajor?1.5:1}" />`;
+    }
+    out += `<text id="analogDigital" x="${cx}" y="196" fill="#fff" font-size="22" font-weight="300" text-anchor="middle" style="font-variant-numeric:tabular-nums">00:00.00</text>`;
+    out += `<line id="minHand" x1="${cx}" y1="${sCy}" x2="${cx}" y2="${sCy-sr+6}" stroke="#ff9f0a" stroke-width="2" stroke-linecap="round" />`;
+    out += `<circle cx="${cx}" cy="${sCy}" r="3.2" fill="#ff9f0a" />`;
+    out += `<line id="lapHand" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-r+10}" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" opacity="0" />`;
+    out += `<line id="secHand" x1="${cx}" y1="${cy+22}" x2="${cx}" y2="${cy-r+4}" stroke="#ff9f0a" stroke-width="2" stroke-linecap="round" />`;
+    out += `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#000" stroke="#ff9f0a" stroke-width="2.2" />`;
+    analogSvg.innerHTML = out;
+  }
+  buildAnalogDial();
+
+  function formatMs(ms) {
+    const totalCs = Math.max(0, Math.floor(ms / 10));
+    const cs = totalCs % 100;
+    const totalSec = Math.floor(totalCs / 100);
+    const sec = totalSec % 60;
+    const totalMin = Math.floor(totalSec / 60);
+    const min = totalMin % 60;
+    const hr = Math.floor(totalMin / 60);
+    const p = n => String(n).padStart(2, '0');
+    return hr > 0 ? `${hr}:${p(min)}:${p(sec)}.${p(cs)}` : `${p(min)}:${p(sec)}.${p(cs)}`;
+  }
+
+  function renderMainTime(ms) {
+    const formatted = formatMs(ms);
+    const isGalaxy = document.body.classList.contains('skin-galaxy');
+    if (isGalaxy) {
+      const idx = formatted.lastIndexOf('.');
+      mainTimeEl.innerHTML = `${formatted.slice(0, idx)}<span class="galaxy-cs">${formatted.slice(idx)}</span>`;
+      if (laps.length > 0) {
+        galaxySubEl.textContent = formatMs(Math.max(0, ms - lastLapTotalMs));
+        galaxySubEl.classList.add('visible');
+      } else galaxySubEl.classList.remove('visible');
+    } else mainTimeEl.textContent = formatted;
+    mainTimeEl.classList.toggle('long-time', formatted.length > 8);
+
+    const secHand = document.getElementById('secHand');
+    const minHand = document.getElementById('minHand');
+    const lapHand = document.getElementById('lapHand');
+    const aDig = document.getElementById('analogDigital');
+    if (secHand) secHand.setAttribute('transform', `rotate(${(((ms/1000)%60)*6).toFixed(2)} 150 150)`);
+    if (minHand) minHand.setAttribute('transform', `rotate(${(((ms/60000)%30)*12).toFixed(2)} 150 104)`);
+    if (lapHand) {
+      if (laps.length > 0) {
+        lapHand.setAttribute('opacity', '1');
+        lapHand.setAttribute('transform', `rotate(${((((ms-lastLapTotalMs)/1000)%60)*6).toFixed(2)} 150 150)`);
+      } else lapHand.setAttribute('opacity', '0');
+    }
+    if (aDig) aDig.textContent = formatted;
+  }
+
+  function renderButtons() {
+    const isGalaxy = document.body.classList.contains('skin-galaxy');
+    const hasTime = currentTotalMs > 0 || laps.length > 0;
+    if (running) {
+      leftRing.className = 'ios-btn-ring left-on';
+      leftBtn.textContent = isGalaxy ? '구간 기록' : '랩';
+      rightRing.className = 'ios-btn-ring stop';
+      rightBtn.textContent = isGalaxy ? '중지' : '중단';
+    } else if (hasTime) {
+      leftRing.className = 'ios-btn-ring left-on';
+      leftBtn.textContent = isGalaxy ? '초기화' : '재설정';
+      rightRing.className = 'ios-btn-ring start';
+      rightBtn.textContent = isGalaxy ? '계속' : '시작';
+    } else {
+      leftRing.className = 'ios-btn-ring left-dis';
+      leftBtn.textContent = isGalaxy ? '구간 기록' : '랩';
+      rightRing.className = 'ios-btn-ring start';
+      rightBtn.textContent = '시작';
+    }
+  }
+
+  function renderLaps() {
+    const isGalaxy = document.body.classList.contains('skin-galaxy');
+    lapHeader.classList.toggle('visible', isGalaxy && (laps.length > 0 || running));
+    const rows = [];
+    if (running || laps.length > 0) {
+      rows.push({
+        label: isGalaxy ? String(laps.length + 1).padStart(2, '0') : `랩 ${laps.length + 1}`,
+        delta: formatMs(Math.max(0, currentTotalMs - lastLapTotalMs)),
+        total: formatMs(currentTotalMs),
+        cls: ''
+      });
+    }
+    let fastIdx = -1, slowIdx = -1;
+    if (laps.length >= 2) {
+      let minD = Infinity, maxD = -Infinity;
+      laps.forEach((l, i) => {
+        if (l.deltaMs < minD) { minD = l.deltaMs; fastIdx = i; }
+        if (l.deltaMs > maxD) { maxD = l.deltaMs; slowIdx = i; }
+      });
+    }
+    for (let i = laps.length - 1; i >= 0; i--) {
+      const l = laps[i];
+      rows.push({
+        label: isGalaxy ? String(l.index).padStart(2, '0') : `랩 ${l.index}`,
+        delta: formatMs(l.deltaMs),
+        total: formatMs(isGalaxy ? l.totalMs : l.deltaMs),
+        cls: i === fastIdx ? 'fastest' : (i === slowIdx ? 'slowest' : '')
+      });
+    }
+    if (lapRows.children.length === rows.length && rows.length > 0 && running) {
+      const top = lapRows.firstElementChild;
+      if (top) {
+        const dEl = top.querySelector('.lap-delta');
+        const tEl = top.querySelector('.lap-time');
+        if (dEl) dEl.textContent = rows[0].delta;
+        if (tEl) tEl.textContent = isGalaxy ? rows[0].total : rows[0].delta;
+      }
+      return;
+    }
+    lapRows.innerHTML = rows.map(r => `<div class="lap-row ${r.cls}"><span class="lap-label">${r.label}</span><span class="lap-delta">${r.delta}</span><span class="lap-time">${r.total}</span></div>`).join('');
+  }
+
+  function applyForce(rawMs, action) {
+    if (!cfg.forceOn || !cfg.targets.length) return rawMs;
+    if (cfg.mode !== 'both' && cfg.mode !== action) return rawMs;
+    const cs = parseInt(cfg.targets[queueIdx % cfg.targets.length], 10);
+    queueIdx += 1;
+    let forced = Math.floor(rawMs / 1000) * 1000 + cs * 10;
+    if (forced <= lastLapTotalMs + 20) forced += 1000;
+    return forced;
+  }
+
+  function tick() {
+    if (!running) return;
+    currentTotalMs = elapsedBaseMs + (performance.now() - startPerf);
+    renderMainTime(currentTotalMs);
+    renderLaps();
+    publishEvent('tick', { totalMs: currentTotalMs, running: true, laps }, false);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  rightBtn.addEventListener('click', () => {
+    if (!running) {
+      running = true;
+      startPerf = performance.now();
+      renderButtons();
+      publishEvent('start', { totalMs: currentTotalMs, running: true, laps }, true);
+      tick();
+    } else {
+      const rawMs = elapsedBaseMs + (performance.now() - startPerf);
+      running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      const finalMs = applyForce(rawMs, 'stop');
+      currentTotalMs = finalMs;
+      elapsedBaseMs = finalMs;
+      renderMainTime(finalMs);
+      renderButtons();
+      renderLaps();
+      publishEvent('stop', { totalMs: finalMs, running: false, laps }, true);
+    }
+  });
+
+  leftBtn.addEventListener('click', () => {
+    if (running) {
+      const rawMs = elapsedBaseMs + (performance.now() - startPerf);
+      const lapTotal = applyForce(rawMs, 'lap');
+      elapsedBaseMs = lapTotal;
+      startPerf = performance.now();
+      currentTotalMs = lapTotal;
+      const deltaMs = Math.max(0, lapTotal - lastLapTotalMs);
+      laps.push({ index: laps.length + 1, totalMs: lapTotal, deltaMs });
+      lastLapTotalMs = lapTotal;
+      renderMainTime(lapTotal);
+      renderLaps();
+      publishEvent('lap', { totalMs: lapTotal, running: true, laps }, true);
+    } else if (currentTotalMs > 0 || laps.length > 0) {
+      currentTotalMs = 0; elapsedBaseMs = 0; lastLapTotalMs = 0; laps = []; queueIdx = 0;
+      renderMainTime(0); renderButtons(); renderLaps();
+      publishEvent('reset', { totalMs: 0, running: false, laps: [] }, true);
+    }
+  });
+
+  function setSlide(idx) {
+    currentSlide = idx;
+    document.getElementById('slideDigital').classList.toggle('active', idx === 0);
+    document.getElementById('slideAnalog').classList.toggle('active', idx === 1);
+    document.getElementById('dot0').classList.toggle('active', idx === 0);
+    document.getElementById('dot1').classList.toggle('active', idx === 1);
+  }
+  document.getElementById('pagerDots').addEventListener('click', () => setSlide(currentSlide === 0 ? 1 : 0));
+
+  // ===== Long-press secret settings =====
+  const pressTarget = document.getElementById('timePressTarget');
+  let pressTimer = null;
+  function startPress() { clearTimeout(pressTimer); pressTimer = setTimeout(openSheet, 650); }
+  function cancelPress() { clearTimeout(pressTimer); pressTimer = null; }
+  pressTarget.addEventListener('pointerdown', startPress);
+  pressTarget.addEventListener('pointerup', cancelPress);
+  pressTarget.addEventListener('pointerleave', cancelPress);
+  pressTarget.addEventListener('pointercancel', cancelPress);
+  pressTarget.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ===== Monitor (SSE Receiver) =====
+  const monitorEl = document.getElementById('monitor');
+  const monBadge = document.getElementById('monBadge');
+  const monState = document.getElementById('monState');
+  const monTime = document.getElementById('monTime');
+  const monMeta = document.getElementById('monMeta');
+  const monLapList = document.getElementById('monLapList');
+  let sse = null;
+
+  function renderMonitorPayload(p) {
+    const labelMap = { start: '진행 중 (시작)', tick: '진행 중', lap: '랩 찍힘!', stop: '멈춤! (최종)', reset: '초기화됨' };
+    monState.textContent = labelMap[p.type] || '수신됨';
+    monTime.textContent = formatMs(p.totalMs || 0);
+    monTime.className = 'mon-time ' + (p.type === 'stop' ? 'stopped' : (p.running ? 'running' : ''));
+    const t = new Date(p.ts || Date.now());
+    monMeta.textContent = `방 코드: ${cfg.room} · 최근 수신 ${t.toTimeString().slice(0,8)}`;
+    const ls = p.laps || [];
+    if (!ls.length) {
+      monLapList.innerHTML = '<div class="mon-lap-empty">아직 찍힌 랩이 없어요</div>';
+    } else {
+      monLapList.innerHTML = ls.slice().reverse().map(l =>
+        `<div class="mon-lap-item"><span>랩 ${l.i}</span><span style="color:#8e94a0;font-size:14px;">구간 ${formatMs(l.d)}</span><span>${formatMs(l.t)}</span></div>`
+      ).join('');
+    }
+  }
+
+  function startMonitor() {
+    monitorEl.classList.add('open');
+    monMeta.textContent = `방 코드: ${cfg.room}`;
+    if (sse) { try { sse.close(); } catch (_) {} sse = null; }
+    if (typeof EventSource === 'undefined') {
+      monBadge.className = 'mon-badge off';
+      monBadge.textContent = '미지원';
+      monState.textContent = '이 환경에선 실시간 수신을 열 수 없어요. GitHub Pages 링크로 열어 주세요.';
+      return;
+    }
+    monBadge.className = 'mon-badge wait';
+    monBadge.textContent = '연결 중…';
+    try {
+      sse = new EventSource(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}/sse`);
+      sse.onopen = () => {
+        monBadge.className = 'mon-badge';
+        monBadge.textContent = '실시간 연결됨';
+      };
+      sse.onmessage = (ev) => {
+        try {
+          const outer = JSON.parse(ev.data);
+          if (outer && outer.message) {
+            const p = JSON.parse(outer.message);
+            renderMonitorPayload(p);
+          }
+        } catch (_) {}
+      };
+      sse.onerror = () => {
+        monBadge.className = 'mon-badge off';
+        monBadge.textContent = '오프라인 / 차단됨';
+        monState.textContent = 'GitHub Pages 웹주소에서 열면 실시간으로 바로 들어와요!';
+      };
+    } catch (_) {
+      monBadge.className = 'mon-badge off';
+      monBadge.textContent = '연결 불가';
+    }
+  }
+
+  function stopMonitor() {
+    monitorEl.classList.remove('open');
+    if (sse) { try { sse.close(); } catch (_) {} sse = null; }
+  }
+
+  document.getElementById('monCloseBtn').addEventListener('click', stopMonitor);
+  document.getElementById('monClearBtn').addEventListener('click', () => {
+    monTime.textContent = '00:00.00';
+    monTime.className = 'mon-time';
+    monState.textContent = '대기 중…';
+    monLapList.innerHTML = '<div class="mon-lap-empty">아직 찍힌 랩이 없어요</div>';
+  });
+
+  // ===== Settings UI =====
+  const backdrop = document.getElementById('sheetBackdrop');
+  const mirrorSwitch = document.getElementById('mirrorSwitch');
+  const roomInput = document.getElementById('roomInput');
+  const shareUrlBox = document.getElementById('shareUrlBox');
+  const forceSwitch = document.getElementById('forceSwitch');
+  const forceOptions = document.getElementById('forceOptions');
+  const targetsInput = document.getElementById('targetsInput');
+  const modeSeg = document.getElementById('modeSeg');
+  const skinSeg = document.getElementById('skinSeg');
+  const toastEl = document.getElementById('toast');
+
+  function buildShareUrl() {
+    const base = (window.location.origin && window.location.origin !== 'null')
+      ? `${window.location.origin}${window.location.pathname}`
+      : 'https://mossesrr-eng.github.io/calc/stopwatch/';
+    const q = new URLSearchParams();
+    q.set('r', cfg.room);
+    if (cfg.forceOn && cfg.targets.length) q.set('f', cfg.targets.join(','));
+    return `${base}?${q.toString()}`;
+  }
+
+  function syncSheetUI() {
+    mirrorSwitch.classList.toggle('on', cfg.mirror);
+    roomInput.value = cfg.room;
+    shareUrlBox.textContent = buildShareUrl();
+    forceSwitch.classList.toggle('on', cfg.forceOn);
+    forceOptions.style.display = cfg.forceOn ? 'block' : 'none';
+    targetsInput.value = cfg.targets.join(', ');
+    modeSeg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.val === cfg.mode));
+    skinSeg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.val === cfg.skin));
+  }
+
+  function openSheet() { toastEl.textContent = ''; syncSheetUI(); backdrop.classList.add('open'); }
+  function closeSheet() {
+    const rm = sanitizeRoom(roomInput.value);
+    if (rm) { cfg.room = rm; saveCfgKey(K_ROOM, rm); }
+    const p = parseCsTargets(targetsInput.value);
+    if (p.length) { cfg.targets = p; saveCfgKey(K_TARGETS, p.join(',')); }
+    backdrop.classList.remove('open');
+  }
+
+  document.getElementById('sheetClose').addEventListener('click', closeSheet);
+  backdrop.addEventListener('click', e => { if (e.target === backdrop) closeSheet(); });
+
+  mirrorSwitch.addEventListener('click', () => {
+    cfg.mirror = !cfg.mirror;
+    saveCfgKey(K_MIRROR, cfg.mirror ? '1' : '0');
+    syncSheetUI();
+  });
+
+  roomInput.addEventListener('input', () => {
+    const rm = sanitizeRoom(roomInput.value);
+    if (rm) {
+      cfg.room = rm;
+      saveCfgKey(K_ROOM, rm);
+      shareUrlBox.textContent = buildShareUrl();
+    }
+  });
+
+  document.getElementById('newRoomBtn').addEventListener('click', () => {
+    cfg.room = genRoom();
+    saveCfgKey(K_ROOM, cfg.room);
+    syncSheetUI();
+    toastEl.textContent = `새 방 코드(${cfg.room})로 바꿨어요!`;
+  });
+
+  document.getElementById('openMonitorBtn').addEventListener('click', () => {
+    closeSheet();
+    startMonitor();
+  });
+
+  forceSwitch.addEventListener('click', () => {
+    cfg.forceOn = !cfg.forceOn;
+    saveCfgKey(K_FORCE, cfg.forceOn ? '1' : '0');
+    syncSheetUI();
+  });
+
+  targetsInput.addEventListener('input', () => {
+    const p = parseCsTargets(targetsInput.value);
+    if (p.length) {
+      cfg.targets = p;
+      queueIdx = 0;
+      saveCfgKey(K_TARGETS, p.join(','));
+      shareUrlBox.textContent = buildShareUrl();
+    }
+  });
+
+  modeSeg.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    cfg.mode = b.dataset.val;
+    saveCfgKey(K_MODE, cfg.mode);
+    syncSheetUI();
+  });
+
+  skinSeg.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    cfg.skin = b.dataset.val;
+    saveCfgKey(K_SKIN, cfg.skin);
+    applySkin();
+    syncSheetUI();
+  });
+
+  applySkin();
+  renderMainTime(0);
+  if (startAsMonitor) startMonitor();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

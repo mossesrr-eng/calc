@@ -248,32 +248,50 @@
 
   .photo-header-center {
     text-align: center;
-    line-height: 1.25;
-    padding: 4px 10px;
-    border-radius: 12px;
+    line-height: 1.22;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 0.5px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
     cursor: pointer;
+    min-width: 152px;
   }
   .photo-date {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     letter-spacing: -0.2px;
-    text-shadow: 0 1px 6px rgba(0,0,0,0.65);
   }
   .photo-time {
-    font-size: 12px;
-    color: var(--sub);
-    text-shadow: 0 1px 6px rgba(0,0,0,0.65);
+    font-size: 11px;
+    color: rgba(255,255,255,0.78);
+    margin-top: 1px;
   }
 
   .stage {
     position: fixed;
     inset: 0;
+    overflow: hidden;
+    background: #000;
+    z-index: 26;
+    touch-action: none;
+  }
+  .carousel-track {
+    display: flex;
+    width: 300vw;
+    height: 100%;
+    transform: translate3d(-100vw, 0, 0);
+    will-change: transform;
+  }
+  .slide-pane {
+    width: 100vw;
+    height: 100%;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: #000;
-    z-index: 26;
   }
   .canvas-wrap {
     position: relative;
@@ -324,13 +342,13 @@
   .thumb-strip::-webkit-scrollbar { display: none; }
   .thumb-item {
     width: 24px;
-    height: 32px;
-    border-radius: 4px;
+    height: 36px;
+    border-radius: 3px;
     overflow: hidden;
     flex-shrink: 0;
-    opacity: 0.62;
+    opacity: 0.72;
     cursor: pointer;
-    transition: all .16s ease;
+    transition: margin .16s ease, opacity .16s ease;
   }
   .thumb-item img {
     width: 100%;
@@ -339,34 +357,54 @@
     display: block;
   }
   .thumb-item.active {
-    width: 34px;
-    height: 34px;
+    width: 26px;
+    height: 38px;
     opacity: 1;
-    margin: 0 4px;
-    border: 1.5px solid #fff;
-    border-radius: 5px;
+    margin: 0 9px;
+    border: none;
+    border-radius: 3px;
   }
 
   .bottom-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 18px;
+    padding: 0 16px;
+    gap: 10px;
   }
+  .vcircle-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 0.5px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+  }
+  .vcircle-btn:active { transform: scale(0.94); }
   .tool-group {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 8px;
+    justify-content: space-around;
+    height: 46px;
+    min-width: 156px;
+    padding: 0 10px;
     border-radius: 999px;
     background: var(--glass);
-    border: 0.5px solid var(--glass-border);
+    border: 0.5px solid rgba(255,255,255,0.22);
     backdrop-filter: blur(22px) saturate(160%);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
   }
   .tool-btn {
-    width: 38px;
-    height: 36px;
+    width: 42px;
+    height: 40px;
     border: none;
     background: transparent;
     color: #fff;
@@ -379,7 +417,7 @@
   }
   .tool-btn:active { background: rgba(255,255,255,0.14); }
   .tool-btn.liked { color: #ff375f; }
-  .tool-btn svg { width: 20px; height: 20px; }
+  .tool-btn svg { width: 21px; height: 21px; }
 
   /* ===== EXIF Info Drawer ===== */
   .info-backdrop {
@@ -649,61 +687,73 @@
       </button>
 
       <div class="photo-header-center" id="headerSecretTrigger">
-        <div class="photo-date" id="displayDate">2026년 12월 29일</div>
-        <div class="photo-time" id="displayMetaTime">오후 7:23</div>
+        <div class="photo-date" id="displayDate">안산시 단원구</div>
+        <div class="photo-time" id="displayMetaTime">2026년 12월 29일 오후 7:23</div>
       </div>
 
-      <button class="glass-pill" id="editBtn" type="button">편집</button>
+      <button class="glass-pill icon-only" id="editBtn" type="button" aria-label="더보기">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      </button>
     </header>
 
     <main class="stage" id="stage">
-      <div class="canvas-wrap" id="canvasWrap">
-        <img src="watch.jpg" alt="사진" class="main-img" id="mainImg" draggable="false" />
-        <svg class="watch-hands-svg" viewBox="0 0 1024 1024" id="handsSvg" aria-hidden="true">
-          <defs>
-            <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#1d2026"/>
-              <stop offset="46%" stop-color="#4e5563"/>
-              <stop offset="50%" stop-color="#b6bdc9"/>
-              <stop offset="54%" stop-color="#262a33"/>
-              <stop offset="100%" stop-color="#111317"/>
-            </linearGradient>
-            <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#f5f7fa"/>
-              <stop offset="45%" stop-color="#9aa2b0"/>
-              <stop offset="100%" stop-color="#363a42"/>
-            </linearGradient>
-            <filter id="handShadow" x="-30%" y="-30%" width="160%" height="160%">
-              <feDropShadow dx="2.4" dy="3.6" stdDeviation="2.6" flood-color="#000000" flood-opacity="0.34"/>
-            </filter>
-            <filter id="secShadow" x="-30%" y="-30%" width="160%" height="160%">
-              <feDropShadow dx="1.8" dy="2.5" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.26"/>
-            </filter>
-          </defs>
-          <g id="hourHand" filter="url(#handShadow)" transform="rotate(221.5 511 513)">
-            <polygon points="511,439 518.5,513 513.5,532 508.5,532 503.5,513" fill="url(#metalGrad)" />
-            <line x1="511" y1="454" x2="511" y2="505" stroke="rgba(255,255,255,0.38)" stroke-width="1.4" stroke-linecap="round"/>
-          </g>
-          <g id="minuteHand" filter="url(#handShadow)" transform="rotate(138 511 513)">
-            <polygon points="511,405 516.8,513 513,536 509,536 505.2,513" fill="url(#metalGrad)" />
-            <line x1="511" y1="422" x2="511" y2="504" stroke="rgba(255,255,255,0.42)" stroke-width="1.1" stroke-linecap="round"/>
-          </g>
-          <g id="secondHand" filter="url(#secShadow)" transform="rotate(42 511 513)" style="display:none;">
-            <line x1="511" y1="544" x2="511" y2="401" stroke="#b9322c" stroke-width="2.1" stroke-linecap="round"/>
-            <circle cx="511" cy="542" r="3.6" fill="#b9322c"/>
-          </g>
-          <circle cx="511" cy="513" r="9.2" fill="#20232a" filter="url(#handShadow)"/>
-          <circle cx="511" cy="513" r="6.8" fill="url(#capGrad)"/>
-          <circle cx="511" cy="513" r="2.6" fill="#2b2f38"/>
-        </svg>
+      <div class="carousel-track" id="carouselTrack">
+        <div class="slide-pane">
+          <div class="canvas-wrap"><img src="daily-7.jpg" alt="" class="main-img" id="prevImg" draggable="false" /></div>
+        </div>
+        <div class="slide-pane">
+          <div class="canvas-wrap" id="canvasWrap">
+            <img src="watch.jpg" alt="사진" class="main-img" id="mainImg" draggable="false" />
+            <svg class="watch-hands-svg" viewBox="0 0 1024 1024" id="handsSvg" aria-hidden="true">
+              <defs>
+                <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#1d2026"/>
+                  <stop offset="46%" stop-color="#4e5563"/>
+                  <stop offset="50%" stop-color="#b6bdc9"/>
+                  <stop offset="54%" stop-color="#262a33"/>
+                  <stop offset="100%" stop-color="#111317"/>
+                </linearGradient>
+                <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f5f7fa"/>
+                  <stop offset="45%" stop-color="#9aa2b0"/>
+                  <stop offset="100%" stop-color="#363a42"/>
+                </linearGradient>
+                <filter id="handShadow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="2.4" dy="3.6" stdDeviation="2.6" flood-color="#000000" flood-opacity="0.34"/>
+                </filter>
+                <filter id="secShadow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="1.8" dy="2.5" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.26"/>
+                </filter>
+              </defs>
+              <g id="hourHand" filter="url(#handShadow)" transform="rotate(221.5 511 513)">
+                <polygon points="511,439 518.5,513 513.5,532 508.5,532 503.5,513" fill="url(#metalGrad)" />
+                <line x1="511" y1="454" x2="511" y2="505" stroke="rgba(255,255,255,0.38)" stroke-width="1.4" stroke-linecap="round"/>
+              </g>
+              <g id="minuteHand" filter="url(#handShadow)" transform="rotate(138 511 513)">
+                <polygon points="511,405 516.8,513 513,536 509,536 505.2,513" fill="url(#metalGrad)" />
+                <line x1="511" y1="422" x2="511" y2="504" stroke="rgba(255,255,255,0.42)" stroke-width="1.1" stroke-linecap="round"/>
+              </g>
+              <g id="secondHand" filter="url(#secShadow)" transform="rotate(42 511 513)" style="display:none;">
+                <line x1="511" y1="544" x2="511" y2="401" stroke="#b9322c" stroke-width="2.1" stroke-linecap="round"/>
+                <circle cx="511" cy="542" r="3.6" fill="#b9322c"/>
+              </g>
+              <circle cx="511" cy="513" r="9.2" fill="#20232a" filter="url(#handShadow)"/>
+              <circle cx="511" cy="513" r="6.8" fill="url(#capGrad)"/>
+              <circle cx="511" cy="513" r="2.6" fill="#2b2f38"/>
+            </svg>
+          </div>
+        </div>
+        <div class="slide-pane">
+          <div class="canvas-wrap"><img src="daily-8.jpg" alt="" class="main-img" id="nextImg" draggable="false" /></div>
+        </div>
       </div>
     </main>
 
     <footer class="bottom-dock" id="bottomDock">
       <div class="thumb-strip" id="thumbStrip"></div>
       <div class="bottom-bar">
-        <button class="glass-pill icon-only" id="shareBtn" type="button" aria-label="공유">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        <button class="vcircle-btn" id="shareBtn" type="button" aria-label="공유">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
         </button>
 
         <div class="tool-group">
@@ -713,10 +763,14 @@
           <button class="tool-btn" id="infoBtn" type="button" aria-label="정보">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>
           </button>
-          <button class="tool-btn" id="trashBtn" type="button" aria-label="삭제">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          <button class="tool-btn" id="slidersBtn" type="button" aria-label="편집">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"/><circle cx="9" cy="8" r="2" fill="#000"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="#000"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="10" cy="16" r="2" fill="#000"/></svg>
           </button>
         </div>
+
+        <button class="vcircle-btn" id="trashBtn" type="button" aria-label="삭제">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>
       </div>
     </footer>
   </section>
@@ -933,6 +987,9 @@
 
   // ===== DOM Refs =====
   const mainImg = document.getElementById('mainImg');
+  const prevImg = document.getElementById('prevImg');
+  const nextImg = document.getElementById('nextImg');
+  const carouselTrack = document.getElementById('carouselTrack');
   const handsSvg = document.getElementById('handsSvg');
   const hourHand = document.getElementById('hourHand');
   const minuteHand = document.getElementById('minuteHand');
@@ -978,8 +1035,8 @@
     const dt = isW ? state.metaDate : p.date;
     const tm = isW ? state.metaTime : p.time;
     const lc = isW ? state.metaLoc : p.loc;
-    displayDate.textContent = dt;
-    displayMetaTime.textContent = tm;
+    displayDate.textContent = lc;
+    displayMetaTime.textContent = `${dt} ${tm}`;
     exifDate.textContent = `${dt} · ${tm}`;
     exifFile.textContent = p.file;
     exifLoc.textContent = lc;
@@ -1013,9 +1070,24 @@
     return true;
   }
 
+  let isSliding = false;
+  function syncNeighbors() {
+    prevImg.src = PHOTOS[Math.max(0, currentIdx - 1)].src;
+    mainImg.src = PHOTOS[currentIdx].src;
+    nextImg.src = PHOTOS[Math.min(PHOTOS.length - 1, currentIdx + 1)].src;
+    prevImg.style.visibility = currentIdx > 0 ? 'visible' : 'hidden';
+    nextImg.style.visibility = currentIdx < PHOTOS.length - 1 ? 'visible' : 'hidden';
+  }
+  function setTrackX(px, animate = false) {
+    carouselTrack.style.transition = animate ? 'transform .26s cubic-bezier(.22,.85,.35,1)' : 'none';
+    carouselTrack.style.transform = `translate3d(calc(-100vw + ${px}px), 0, 0)`;
+  }
+
   function openPhoto(idx) {
     currentIdx = Math.max(0, Math.min(PHOTOS.length - 1, idx));
-    mainImg.src = PHOTOS[currentIdx].src;
+    isSliding = false;
+    syncNeighbors();
+    setTrackX(0, false);
     scale = 1; tx = 0; ty = 0; applyTransform(false);
     renderViewerMeta();
     Array.from(thumbStrip.children).forEach((el, i) => {
@@ -1027,6 +1099,31 @@
     }
     gridView.classList.add('hidden');
     viewerView.classList.remove('hidden');
+  }
+
+  function slideTo(dir) {
+    if (isSliding) return;
+    if (dir > 0 && currentIdx >= PHOTOS.length - 1) { setTrackX(0, true); return; }
+    if (dir < 0 && currentIdx <= 0) { setTrackX(0, true); return; }
+    isSliding = true;
+    // Hide watch hands during slide so they never ghost over neighboring photo
+    handsSvg.style.display = 'none';
+    setTrackX(dir > 0 ? -window.innerWidth : window.innerWidth, true);
+    setTimeout(() => {
+      currentIdx += dir;
+      syncNeighbors();
+      setTrackX(0, false);
+      scale = 1; tx = 0; ty = 0; applyTransform(false);
+      renderViewerMeta();
+      Array.from(thumbStrip.children).forEach((el, i) => {
+        el.classList.toggle('active', i === currentIdx);
+      });
+      const activeThumb = thumbStrip.children[currentIdx];
+      if (activeThumb && activeThumb.scrollIntoView) {
+        activeThumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      isSliding = false;
+    }, 265);
   }
 
   document.getElementById('backBtn').addEventListener('click', () => {
@@ -1095,9 +1192,10 @@
         ty = dragStart.ty + dy;
         clampPan();
         applyTransform(false);
-      } else {
-        tx = dx * 0.35;
-        applyTransform(false);
+      } else if (!isSliding) {
+        // Elastic resistance at the first/last photo edges
+        const atEdge = (dx > 0 && currentIdx === 0) || (dx < 0 && currentIdx === PHOTOS.length - 1);
+        setTrackX(atEdge ? dx * 0.25 : dx, false);
       }
     }
   });
@@ -1107,10 +1205,11 @@
     const dx = dragStart ? (e.clientX - dragStart.x) : 0;
     activePointers.delete(e.pointerId);
     if (activePointers.size < 2) { lastPinchDist = 0; lastCenter = null; }
-    if (wasSingle && moved && scale <= 1.02) {
-      if (dx < -55 && currentIdx < PHOTOS.length - 1) openPhoto(currentIdx + 1);
-      else if (dx > 55 && currentIdx > 0) openPhoto(currentIdx - 1);
-      else { tx = 0; applyTransform(true); }
+    if (wasSingle && moved && scale <= 1.02 && !isSliding) {
+      const thresh = Math.min(72, window.innerWidth * 0.18);
+      if (dx < -thresh && currentIdx < PHOTOS.length - 1) slideTo(1);
+      else if (dx > thresh && currentIdx > 0) slideTo(-1);
+      else setTrackX(0, true);
     } else if (wasSingle && !moved) {
       const now = Date.now();
       if (now - lastTapAt < 280) {

@@ -730,17 +730,16 @@
     try { localStorage.setItem(k, v); } catch (_) {}
   }
 
-  // ===== Real-time mirror relay (publish) =====
-  let lastStreamSend = 0;
-  function publishEvent(evType, payload, forceSend) {
+  // ===== Real-time mirror relay (publish ONLY discrete button events!) =====
+  // ntfy.sh free tier allows 60 req / 5 min and 250 msg / day,
+  // so we never spam tick messages; the monitor animates smoothly locally!
+  function publishEvent(evType, payload) {
     if (!cfg.mirror || !cfg.room) return;
-    const now = Date.now();
-    if (!forceSend && now - lastStreamSend < 450) return;
-    lastStreamSend = now;
+    if (evType === 'tick') return;
     try {
       const body = JSON.stringify({
         type: evType,
-        ts: now,
+        ts: Date.now(),
         totalMs: Math.round(payload.totalMs || 0),
         running: !!payload.running,
         laps: (payload.laps || []).map(l => ({ i: l.index, t: Math.round(l.totalMs), d: Math.round(l.deltaMs) }))
@@ -937,7 +936,6 @@
     currentTotalMs = elapsedBaseMs + (performance.now() - startPerf);
     renderMainTime(currentTotalMs);
     renderLaps();
-    publishEvent('tick', { totalMs: currentTotalMs, running: true, laps }, false);
     rafId = requestAnimationFrame(tick);
   }
 
@@ -1002,7 +1000,7 @@
   pressTarget.addEventListener('pointercancel', cancelPress);
   pressTarget.addEventListener('contextmenu', e => e.preventDefault());
 
-  // ===== Monitor (SSE Receiver) =====
+  // ===== Monitor (SSE Receiver + local smooth timer + poll fallback) =====
   const monitorEl = document.getElementById('monitor');
   const monBadge = document.getElementById('monBadge');
   const monState = document.getElementById('monState');
@@ -1010,14 +1008,43 @@
   const monMeta = document.getElementById('monMeta');
   const monLapList = document.getElementById('monLapList');
   let sse = null;
+  let monPollTimer = null;
+  let monRafId = null;
+  let monRunning = false;
+  let monBaseMs = 0;
+  let monStartPerf = 0;
+  let monLastTs = 0;
+  let monLastId = '';
 
-  function renderMonitorPayload(p) {
-    const labelMap = { start: '진행 중 (시작)', tick: '진행 중', lap: '랩 찍힘!', stop: '멈춤! (최종)', reset: '초기화됨' };
+  function monTick() {
+    if (!monRunning) return;
+    const ms = monBaseMs + (performance.now() - monStartPerf);
+    monTime.textContent = formatMs(ms);
+    monRafId = requestAnimationFrame(monTick);
+  }
+
+  function renderMonitorPayload(p, msgId) {
+    if (!p || typeof p !== 'object') return;
+    if (msgId && msgId === monLastId) return;
+    if (p.ts && p.ts < monLastTs) return;
+    if (msgId) monLastId = msgId;
+    if (p.ts) monLastTs = p.ts;
+
+    const labelMap = { start: '진행 중 (시작)', lap: '랩 찍힘!', stop: '멈춤! (최종)', reset: '초기화됨' };
     monState.textContent = labelMap[p.type] || '수신됨';
-    monTime.textContent = formatMs(p.totalMs || 0);
-    monTime.className = 'mon-time ' + (p.type === 'stop' ? 'stopped' : (p.running ? 'running' : ''));
+
+    // Stop any previous animation
+    if (monRafId) { cancelAnimationFrame(monRafId); monRafId = null; }
+    monRunning = !!p.running;
+    const skew = p.ts ? Math.max(0, Date.now() - p.ts) : 0;
+    monBaseMs = (p.totalMs || 0) + (monRunning ? skew : 0);
+    monStartPerf = performance.now();
+
+    monTime.textContent = formatMs(monBaseMs);
+    monTime.className = 'mon-time ' + (p.type === 'stop' ? 'stopped' : (monRunning ? 'running' : ''));
     const t = new Date(p.ts || Date.now());
     monMeta.textContent = `방 코드: ${cfg.room} · 최근 수신 ${t.toTimeString().slice(0,8)}`;
+
     const ls = p.laps || [];
     if (!ls.length) {
       monLapList.innerHTML = '<div class="mon-lap-empty">아직 찍힌 랩이 없어요</div>';
@@ -1026,12 +1053,44 @@
         `<div class="mon-lap-item"><span>랩 ${l.i}</span><span style="color:#8e94a0;font-size:14px;">구간 ${formatMs(l.d)}</span><span>${formatMs(l.t)}</span></div>`
       ).join('');
     }
+
+    if (monRunning) monTick();
+  }
+
+  function handleOuterNtfyLine(line) {
+    if (!line) return;
+    try {
+      const outer = JSON.parse(line);
+      if (outer && outer.event === 'message' && outer.message) {
+        const p = JSON.parse(outer.message);
+        renderMonitorPayload(p, outer.id || '');
+      }
+    } catch (_) {}
+  }
+
+  function pollOnce() {
+    if (!monitorEl.classList.contains('open')) return;
+    fetch(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}/json?poll=1&since=10m`, { mode: 'cors', cache: 'no-store' })
+      .then(r => r.ok ? r.text() : '')
+      .then(txt => {
+        if (!txt) return;
+        const lines = txt.trim().split('\n');
+        if (lines.length) handleOuterNtfyLine(lines[lines.length - 1]);
+      })
+      .catch(() => {});
   }
 
   function startMonitor() {
     monitorEl.classList.add('open');
     monMeta.textContent = `방 코드: ${cfg.room}`;
     if (sse) { try { sse.close(); } catch (_) {} sse = null; }
+    if (monPollTimer) { clearInterval(monPollTimer); monPollTimer = null; }
+    if (monRafId) { cancelAnimationFrame(monRafId); monRafId = null; }
+    monLastTs = 0; monLastId = '';
+
+    // Immediately pull the latest event from the last 10 minutes
+    pollOnce();
+
     if (typeof EventSource === 'undefined') {
       monBadge.className = 'mon-badge off';
       monBadge.textContent = '미지원';
@@ -1041,24 +1100,18 @@
     monBadge.className = 'mon-badge wait';
     monBadge.textContent = '연결 중…';
     try {
-      sse = new EventSource(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}/sse`);
+      sse = new EventSource(`${RELAY_BASE}/${TOPIC_PREFIX}${cfg.room}/sse?since=10m`);
       sse.onopen = () => {
         monBadge.className = 'mon-badge';
         monBadge.textContent = '실시간 연결됨';
       };
-      sse.onmessage = (ev) => {
-        try {
-          const outer = JSON.parse(ev.data);
-          if (outer && outer.message) {
-            const p = JSON.parse(outer.message);
-            renderMonitorPayload(p);
-          }
-        } catch (_) {}
-      };
+      sse.onmessage = (ev) => handleOuterNtfyLine(ev.data);
       sse.onerror = () => {
-        monBadge.className = 'mon-badge off';
-        monBadge.textContent = '오프라인 / 차단됨';
-        monState.textContent = 'GitHub Pages 웹주소에서 열면 실시간으로 바로 들어와요!';
+        monBadge.className = 'mon-badge wait';
+        monBadge.textContent = '자동 재연결 중';
+        if (!monPollTimer) {
+          monPollTimer = setInterval(pollOnce, 2000);
+        }
       };
     } catch (_) {
       monBadge.className = 'mon-badge off';
@@ -1068,11 +1121,16 @@
 
   function stopMonitor() {
     monitorEl.classList.remove('open');
+    monRunning = false;
+    if (monRafId) { cancelAnimationFrame(monRafId); monRafId = null; }
+    if (monPollTimer) { clearInterval(monPollTimer); monPollTimer = null; }
     if (sse) { try { sse.close(); } catch (_) {} sse = null; }
   }
 
   document.getElementById('monCloseBtn').addEventListener('click', stopMonitor);
   document.getElementById('monClearBtn').addEventListener('click', () => {
+    monRunning = false;
+    if (monRafId) { cancelAnimationFrame(monRafId); monRafId = null; }
     monTime.textContent = '00:00.00';
     monTime.className = 'mon-time';
     monState.textContent = '대기 중…';
@@ -1189,10 +1247,6 @@
   if (startAsMonitor) startMonitor();
 })();
 </script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-}
-</script>
+<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }</script>
 </body>
 </html>

@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="사진" />
+<meta name="theme-color" content="#000000" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<title>사진</title>
+<style>
+  :root {
+    --bg: #000000;
+    --fg: #ffffff;
+    --sub: rgba(255,255,255,0.68);
+    --glass: rgba(30,30,34,0.78);
+    --glass-border: rgba(255,255,255,0.14);
+    --accent: #0a84ff;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+    overflow: hidden;
+  }
+
+  /* ===== 3-Column iOS Photos Grid View ===== */
+  .grid-view {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    z-index: 10;
+  }
+  .grid-view.hidden { display: none; }
+  .grid-header {
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 0.5px solid rgba(255,255,255,0.08);
+    flex-shrink: 0;
+  }
+  .grid-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
+    line-height: 1.1;
+  }
+  .grid-sub {
+    font-size: 13px;
+    color: var(--sub);
+    margin-top: 3px;
+  }
+  .grid-pill {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 0.5px solid var(--glass-border);
+    background: var(--glass);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .grid-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 84px);
+  }
+  .grid-month {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+    padding: 12px 14px 8px;
+  }
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+  .grid-cell {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background: #111;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .grid-cell img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .grid-cell:active { opacity: 0.78; }
+  .grid-footer-note {
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.45);
+    padding: 20px 12px 8px;
+  }
+  .grid-tabbar {
+    position: fixed;
+    left: 18px;
+    right: 18px;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    height: 56px;
+    border-radius: 999px;
+    background: rgba(26,26,30,0.84);
+    border: 0.5px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 15;
+    padding: 0 8px;
+  }
+  .gtab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.75);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 6px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .gtab.active {
+    color: #fff;
+    background: rgba(255,255,255,0.14);
+  }
+  .gtab svg { width: 20px; height: 20px; }
+
+  /* ===== Fullscreen Photo Viewer ===== */
+  .viewer-view {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 25;
+    touch-action: none;
+  }
+  .viewer-view.hidden { display: none; }
+
+  .top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 12px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.28) 65%, rgba(0,0,0,0) 100%);
+    transition: opacity .22s ease;
+  }
+  .top-bar.hidden { opacity: 0; pointer-events: none; }
+
+  .glass-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 0.5px solid var(--glass-border);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .glass-pill.icon-only { padding: 0; width: 36px; }
+  .glass-pill:active { transform: scale(0.95); }
+
+  .photo-header-center {
+    text-align: center;
+    line-height: 1.25;
+    padding: 4px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .photo-date {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.65);
+  }
+  .photo-time {
+    font-size: 12px;
+    color: var(--sub);
+    text-shadow: 0 1px 6px rgba(0,0,0,0.65);
+  }
+
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #000;
+    z-index: 26;
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vw;
+    max-width: 100vh;
+    max-height: 100vh;
+    transform-origin: center center;
+    will-change: transform;
+  }
+  .main-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .watch-hands-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* ===== Bottom Toolbar + Mini Thumbnail Strip ===== */
+  .bottom-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    padding: 8px 0 calc(env(safe-area-inset-bottom) + 10px);
+    background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.34) 68%, rgba(0,0,0,0) 100%);
+    transition: opacity .22s ease;
+  }
+  .bottom-dock.hidden { opacity: 0; pointer-events: none; }
+
+  .thumb-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 12px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .thumb-strip::-webkit-scrollbar { display: none; }
+  .thumb-item {
+    width: 24px;
+    height: 32px;
+    border-radius: 4px;
+    overflow: hidden;
+    flex-shrink: 0;
+    opacity: 0.62;
+    cursor: pointer;
+    transition: all .16s ease;
+  }
+  .thumb-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .thumb-item.active {
+    width: 34px;
+    height: 34px;
+    opacity: 1;
+    margin: 0 4px;
+    border: 1.5px solid #fff;
+    border-radius: 5px;
+  }
+
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+  }
+  .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 0.5px solid var(--glass-border);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+  }
+  .tool-btn {
+    width: 38px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .tool-btn:active { background: rgba(255,255,255,0.14); }
+  .tool-btn.liked { color: #ff375f; }
+  .tool-btn svg { width: 20px; height: 20px; }
+
+  /* ===== EXIF Info Drawer ===== */
+  .info-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0,0,0,0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .info-backdrop.open { opacity: 1; pointer-events: auto; }
+  .info-sheet {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    z-index: 51;
+    border-radius: 24px;
+    background: rgba(28,28,32,0.95);
+    border: 0.5px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    padding: 16px 18px 18px;
+    transform: translateY(115%);
+    transition: transform .26s cubic-bezier(.22,.85,.35,1);
+    color: #fff;
+  }
+  .info-sheet.open { transform: translateY(0); }
+  .info-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.28);
+    margin: 0 auto 14px;
+  }
+  .info-card {
+    background: rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-top: 10px;
+  }
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--sub);
+    padding: 4px 0;
+  }
+  .info-row strong { color: #fff; font-weight: 500; }
+
+  /* ===== Secret Zero-Scroll Thumb Keypad ===== */
+  .secret-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(0,0,0,0.68);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+  .secret-backdrop.open { display: flex; }
+  .secret-sheet {
+    width: 100%;
+    max-width: 420px;
+    border-radius: 26px;
+    background: #17181d;
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 14px 16px calc(env(safe-area-inset-bottom) + 14px);
+    color: #fff;
+    touch-action: manipulation;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .sheet-title { font-size: 15px; font-weight: 700; }
+  .sheet-done {
+    border: none;
+    background: #ff9f0a;
+    color: #000;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .keypad-display {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+    background: #22242c;
+    border-radius: 16px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .kp-time {
+    font-size: 38px;
+    font-weight: 300;
+    letter-spacing: 1.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .kp-buffer {
+    font-size: 13px;
+    color: #ff9f0a;
+    min-width: 48px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .quick-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .chip {
+    border: 1px solid rgba(255,255,255,0.12);
+    background: #22242c;
+    color: #e6e8ee;
+    font-size: 13px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .chip:active { background: #363947; }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .kp-btn {
+    height: 52px;
+    border: none;
+    border-radius: 13px;
+    background: #2c2f3a;
+    color: #fff;
+    font-size: 22px;
+    font-weight: 500;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .kp-btn:active { background: #454a5a; transform: scale(0.97); }
+  .kp-btn.fn { font-size: 15px; background: #23252f; color: #c7ccd6; }
+  .kp-btn.ok { font-size: 16px; font-weight: 700; background: #ff9f0a; color: #000; }
+  .adv-toggle {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: #8f95a3;
+    font-size: 12px;
+    padding: 8px 0 2px;
+    cursor: pointer;
+  }
+  .adv-panel {
+    display: none;
+    max-height: 36vh;
+    overflow-y: auto;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    touch-action: pan-y;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .adv-panel.open { display: block; }
+  .sec-label { font-size: 12px; color: #9ba0ad; margin: 12px 0 6px; font-weight: 600; }
+  .field-input {
+    width: 100%;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: #22242c;
+    color: #fff;
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 14px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    background: #22242c;
+    border-radius: 12px;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .sw {
+    width: 46px;
+    height: 28px;
+    border-radius: 999px;
+    background: #3b3e4b;
+    position: relative;
+    cursor: pointer;
+    transition: background .18s ease;
+    border: none;
+  }
+  .sw::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .18s ease;
+  }
+  .sw.on { background: #30d158; }
+  .sw.on::after { transform: translateX(18px); }
+  .remote-status { font-size: 12px; color: #30d158; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+  <!-- ===== 3-Column Gallery Grid ===== -->
+  <section class="grid-view" id="gridView">
+    <header class="grid-header">
+      <div>
+        <div class="grid-title">사진</div>
+        <div class="grid-sub">12개의 항목</div>
+      </div>
+      <button class="grid-pill" id="gridSelectBtn" type="button">선택</button>
+    </header>
+    <div class="grid-scroll">
+      <div class="grid-month">2026년 12월</div>
+      <div class="photo-grid" id="photoGrid"></div>
+      <div class="grid-footer-note">사진 12장 · iCloud와 동기화됨</div>
+    </div>
+    <nav class="grid-tabbar">
+      <button class="gtab active" id="gtabLib" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>
+        보관함
+      </button>
+      <button class="gtab" id="gtabCol" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+        모음
+      </button>
+      <button class="gtab" id="gtabSearch" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        검색
+      </button>
+    </nav>
+  </section>
+
+  <!-- ===== Fullscreen Photo Viewer ===== -->
+  <section class="viewer-view hidden" id="viewerView">
+    <header class="top-bar" id="topBar">
+      <button class="glass-pill icon-only" id="backBtn" type="button" aria-label="뒤로">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+
+      <div class="photo-header-center" id="headerSecretTrigger">
+        <div class="photo-date" id="displayDate">2026년 12월 29일</div>
+        <div class="photo-time" id="displayMetaTime">오후 7:23</div>
+      </div>
+
+      <button class="glass-pill" id="editBtn" type="button">편집</button>
+    </header>
+
+    <main class="stage" id="stage">
+      <div class="canvas-wrap" id="canvasWrap">
+        <img src="watch.jpg" alt="사진" class="main-img" id="mainImg" draggable="false" />
+        <svg class="watch-hands-svg" viewBox="0 0 1024 1024" id="handsSvg" aria-hidden="true">
+          <defs>
+            <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#1d2026"/>
+              <stop offset="46%" stop-color="#4e5563"/>
+              <stop offset="50%" stop-color="#b6bdc9"/>
+              <stop offset="54%" stop-color="#262a33"/>
+              <stop offset="100%" stop-color="#111317"/>
+            </linearGradient>
+            <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f5f7fa"/>
+              <stop offset="45%" stop-color="#9aa2b0"/>
+              <stop offset="100%" stop-color="#363a42"/>
+            </linearGradient>
+            <filter id="handShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="2.4" dy="3.6" stdDeviation="2.6" flood-color="#000000" flood-opacity="0.34"/>
+            </filter>
+            <filter id="secShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="1.8" dy="2.5" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.26"/>
+            </filter>
+          </defs>
+          <g id="hourHand" filter="url(#handShadow)" transform="rotate(221.5 511 513)">
+            <polygon points="511,439 518.5,513 513.5,532 508.5,532 503.5,513" fill="url(#metalGrad)" />
+            <line x1="511" y1="454" x2="511" y2="505" stroke="rgba(255,255,255,0.38)" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
+          <g id="minuteHand" filter="url(#handShadow)" transform="rotate(138 511 513)">
+            <polygon points="511,405 516.8,513 513,536 509,536 505.2,513" fill="url(#metalGrad)" />
+            <line x1="511" y1="422" x2="511" y2="504" stroke="rgba(255,255,255,0.42)" stroke-width="1.1" stroke-linecap="round"/>
+          </g>
+          <g id="secondHand" filter="url(#secShadow)" transform="rotate(42 511 513)" style="display:none;">
+            <line x1="511" y1="544" x2="511" y2="401" stroke="#b9322c" stroke-width="2.1" stroke-linecap="round"/>
+            <circle cx="511" cy="542" r="3.6" fill="#b9322c"/>
+          </g>
+          <circle cx="511" cy="513" r="9.2" fill="#20232a" filter="url(#handShadow)"/>
+          <circle cx="511" cy="513" r="6.8" fill="url(#capGrad)"/>
+          <circle cx="511" cy="513" r="2.6" fill="#2b2f38"/>
+        </svg>
+      </div>
+    </main>
+
+    <footer class="bottom-dock" id="bottomDock">
+      <div class="thumb-strip" id="thumbStrip"></div>
+      <div class="bottom-bar">
+        <button class="glass-pill icon-only" id="shareBtn" type="button" aria-label="공유">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        </button>
+
+        <div class="tool-group">
+          <button class="tool-btn" id="likeBtn" type="button" aria-label="즐겨찾기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+          <button class="tool-btn" id="infoBtn" type="button" aria-label="정보">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>
+          </button>
+          <button class="tool-btn" id="trashBtn" type="button" aria-label="삭제">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </section>
+
+  <!-- Fake EXIF Info Sheet -->
+  <div class="info-backdrop" id="infoBackdrop"></div>
+  <div class="info-sheet" id="infoSheet">
+    <div class="info-handle"></div>
+    <div style="font-size:15px;font-weight:600;" id="exifDate">2026년 12월 29일 · 오후 7:23</div>
+    <div style="font-size:12px;color:var(--sub);margin-top:2px;" id="exifFile">IMG_4812.JPG</div>
+    <div class="info-card">
+      <div class="info-row"><span>기기</span><strong>Apple iPhone 16 Pro</strong></div>
+      <div class="info-row"><span>렌즈</span><strong>메인 카메라 — 24 mm ƒ1.78</strong></div>
+      <div class="info-row"><span>해상도</span><strong>12 MP · 3024 × 3024 · 2.4 MB</strong></div>
+      <div class="info-row"><span>위치</span><strong id="exifLoc">안산시 단원구</strong></div>
+    </div>
+  </div>
+
+  <!-- Secret Zero-Scroll Thumb Keypad -->
+  <div class="secret-backdrop" id="secretBackdrop">
+    <div class="secret-sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">⌚ 시계 시간 입력</div>
+        <button class="sheet-done" id="secretDone" type="button">닫기</button>
+      </div>
+
+      <div class="keypad-display">
+        <span class="kp-time" id="previewTime">07:23</span>
+        <span class="kp-buffer" id="kpBuffer"></span>
+      </div>
+
+      <div class="quick-times">
+        <button class="chip" data-t="10:10" type="button">10:10</button>
+        <button class="chip" data-t="7:23" type="button">7:23</button>
+        <button class="chip" data-t="4:17" type="button">4:17</button>
+        <button class="chip" data-t="9:42" type="button">9:42</button>
+        <button class="chip" id="nowChip" type="button">지금</button>
+      </div>
+
+      <div class="keypad" id="keypad">
+        <button class="kp-btn" data-d="1" type="button">1</button>
+        <button class="kp-btn" data-d="2" type="button">2</button>
+        <button class="kp-btn" data-d="3" type="button">3</button>
+        <button class="kp-btn" data-d="4" type="button">4</button>
+        <button class="kp-btn" data-d="5" type="button">5</button>
+        <button class="kp-btn" data-d="6" type="button">6</button>
+        <button class="kp-btn" data-d="7" type="button">7</button>
+        <button class="kp-btn" data-d="8" type="button">8</button>
+        <button class="kp-btn" data-d="9" type="button">9</button>
+        <button class="kp-btn fn" id="kpDel" type="button">⌫</button>
+        <button class="kp-btn" data-d="0" type="button">0</button>
+        <button class="kp-btn ok" id="kpOk" type="button">맞추기</button>
+      </div>
+
+      <button class="adv-toggle" id="advToggleBtn" type="button">촬영 날짜 · 위치 · 초침 · 원격 설정 ▾</button>
+      <div class="adv-panel" id="advPanel">
+        <div class="toggle-row" style="margin-top:0;">
+          <span>상단 촬영 시간 자동 맞추기</span>
+          <button class="sw on" id="syncMetaToggle" type="button" aria-label="촬영 시간 자동 동기화"></button>
+        </div>
+        <div class="toggle-row">
+          <span>초침 표시하기</span>
+          <button class="sw" id="secToggle" type="button" aria-label="초침 토글"></button>
+        </div>
+        <div class="sec-label">시계 사진 촬영 날짜 / 위치 (EXIF 위장)</div>
+        <input type="text" class="field-input" id="metaDateInput" placeholder="예: 2026년 12월 29일" />
+        <input type="text" class="field-input" id="metaTimeInput" style="margin-top:6px;" placeholder="예: 오후 2:18" />
+        <input type="text" class="field-input" id="metaLocInput" style="margin-top:6px;" placeholder="예: 안산시 단원구" />
+        <div class="sec-label">원격 실시간 조종 (GitHub Pages 배포 시)</div>
+        <input type="text" class="field-input" id="roomInput" placeholder="방 코드 (예: wt77)" />
+        <div class="remote-status" id="remoteStatus">미니앱에선 오프라인 모드예요</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const RELAY_BASE = 'https://ntfy.envs.net';
+  const TOPIC_PREFIX = 'wtpk-';
+
+  const K_H = 'wt_hour';
+  const K_M = 'wt_min';
+  const K_S = 'wt_sec';
+  const K_SHOW_SEC = 'wt_show_sec';
+  const K_DATE = 'wt_meta_date';
+  const K_MTIME = 'wt_meta_time';
+  const K_LOC = 'wt_meta_loc';
+  const K_ROOM = 'wt_room';
+  const K_SYNC_META = 'wt_sync_meta';
+
+  // Full 12-photo realistic camera roll (4 rows x 3 cols). Magic watch sits naturally at index 7!
+  const PHOTOS = [
+    { src: 'daily-1.jpg',  date: '2026년 12월 14일', time: '오후 2:05',  file: 'IMG_4781.JPG', loc: '안산시 단원구' },
+    { src: 'daily-2.jpg',  date: '2026년 12월 16일', time: '오후 4:42',  file: 'IMG_4788.JPG', loc: '안산시 상록구' },
+    { src: 'daily-3.jpg',  date: '2026년 12월 18일', time: '오전 11:20', file: 'IMG_4793.JPG', loc: '안산시 단원구' },
+    { src: 'daily-4.jpg',  date: '2026년 12월 19일', time: '오후 6:51',  file: 'IMG_4799.JPG', loc: '안산시 고잔동' },
+    { src: 'daily-5.jpg',  date: '2026년 12월 21일', time: '오후 5:14',  file: 'IMG_4802.JPG', loc: '서울 영등포구' },
+    { src: 'daily-6.jpg',  date: '2026년 12월 23일', time: '오후 3:08',  file: 'IMG_4806.JPG', loc: '안산시 단원구' },
+    { src: 'daily-7.jpg',  date: '2026년 12월 26일', time: '오후 8:32',  file: 'IMG_4809.JPG', loc: '안산시 상록구' },
+    { src: 'watch.jpg',    isWatch: true, date: '2026년 12월 29일', time: '오후 7:23', file: 'IMG_4812.JPG', loc: '안산시 단원구' },
+    { src: 'daily-8.jpg',  date: '2026년 12월 30일', time: '오전 10:15', file: 'IMG_4815.JPG', loc: '안산시 단원구' },
+    { src: 'daily-9.jpg',  date: '2026년 12월 30일', time: '오후 1:47',  file: 'IMG_4819.JPG', loc: '안산시 고잔동' },
+    { src: 'daily-10.jpg', date: '2026년 12월 31일', time: '오후 3:29',  file: 'IMG_4824.JPG', loc: '안산시 단원구' },
+    { src: 'daily-11.jpg', date: '2026년 12월 31일', time: '오후 4:06',  file: 'IMG_4828.JPG', loc: '안산시 상록구' }
+  ];
+  const WATCH_INDEX = PHOTOS.findIndex(p => p.isWatch);
+  let currentIdx = WATCH_INDEX;
+
+  const state = {
+    h: 7, m: 23, s: 12,
+    ampm: '오후',
+    showSec: false,
+    syncMetaTime: true,
+    metaDate: '2026년 12월 29일',
+    metaTime: '오후 7:23',
+    metaLoc: '안산시 단원구',
+    room: ''
+  };
+
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+
+  function loadState() {
+    const h = parseInt(safeGet(K_H), 10);
+    const m = parseInt(safeGet(K_M), 10);
+    const s = parseInt(safeGet(K_S), 10);
+    if (!isNaN(h) && h >= 1 && h <= 12) state.h = h;
+    if (!isNaN(m) && m >= 0 && m <= 59) state.m = m;
+    if (!isNaN(s) && s >= 0 && s <= 59) state.s = s;
+    const ss = safeGet(K_SHOW_SEC); if (ss === '1' || ss === '0') state.showSec = (ss === '1');
+    const sm = safeGet(K_SYNC_META); if (sm === '1' || sm === '0') state.syncMetaTime = (sm === '1');
+    const md = safeGet(K_DATE); if (md) state.metaDate = md;
+    const mt = safeGet(K_MTIME); if (mt) state.metaTime = mt;
+    const ml = safeGet(K_LOC); if (ml) state.metaLoc = ml;
+    const rm = safeGet(K_ROOM); if (rm) state.room = rm;
+  }
+
+  function loadUrlParams() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const t = p.get('t') || '';
+      if (t) applyTimeString(t, false);
+      const r = (p.get('r') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+      if (r) { state.room = r; safeSet(K_ROOM, r); }
+      if ((p.has('t') || p.has('r')) && window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (_) {}
+  }
+
+  // ===== Build Grid & Thumbnail Strip =====
+  const gridView = document.getElementById('gridView');
+  const viewerView = document.getElementById('viewerView');
+  const photoGrid = document.getElementById('photoGrid');
+  const thumbStrip = document.getElementById('thumbStrip');
+
+  PHOTOS.forEach((p, idx) => {
+    const cell = document.createElement('div');
+    cell.className = 'grid-cell';
+    cell.innerHTML = `<img src="${p.src}" alt="" loading="lazy" />`;
+    cell.addEventListener('click', () => openPhoto(idx));
+    photoGrid.appendChild(cell);
+
+    const th = document.createElement('div');
+    th.className = 'thumb-item';
+    th.innerHTML = `<img src="${p.src}" alt="" />`;
+    th.addEventListener('click', () => openPhoto(idx));
+    thumbStrip.appendChild(th);
+  });
+
+  // ===== DOM Refs =====
+  const mainImg = document.getElementById('mainImg');
+  const handsSvg = document.getElementById('handsSvg');
+  const hourHand = document.getElementById('hourHand');
+  const minuteHand = document.getElementById('minuteHand');
+  const secondHand = document.getElementById('secondHand');
+  const displayDate = document.getElementById('displayDate');
+  const displayMetaTime = document.getElementById('displayMetaTime');
+  const exifDate = document.getElementById('exifDate');
+  const exifFile = document.getElementById('exifFile');
+  const exifLoc = document.getElementById('exifLoc');
+  const previewTime = document.getElementById('previewTime');
+  const secToggle = document.getElementById('secToggle');
+  const syncMetaToggle = document.getElementById('syncMetaToggle');
+
+  function renderClock() {
+    const h12 = state.h % 12;
+    const minDeg = state.m * 6 + (state.showSec ? state.s * 0.1 : 0);
+    const hourDeg = h12 * 30 + state.m * 0.5;
+    const secDeg = state.s * 6;
+    hourHand.setAttribute('transform', `rotate(${hourDeg.toFixed(2)} 511 513)`);
+    minuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 511 513)`);
+    secondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 511 513)`);
+    secondHand.style.display = state.showSec ? 'inline' : 'none';
+
+    const hh = String(state.h).padStart(2, '0');
+    const mm = String(state.m).padStart(2, '0');
+    previewTime.textContent = `${hh}:${mm}`;
+    secToggle.classList.toggle('on', state.showSec);
+    syncMetaToggle.classList.toggle('on', state.syncMetaTime);
+
+    if (state.syncMetaTime) {
+      state.metaTime = `${state.ampm} ${state.h}:${mm}`;
+    }
+    renderViewerMeta();
+  }
+
+  function renderViewerMeta() {
+    const p = PHOTOS[currentIdx];
+    const isW = !!p.isWatch;
+    const dt = isW ? state.metaDate : p.date;
+    const tm = isW ? state.metaTime : p.time;
+    const lc = isW ? state.metaLoc : p.loc;
+    displayDate.textContent = dt;
+    displayMetaTime.textContent = tm;
+    exifDate.textContent = `${dt} · ${tm}`;
+    exifFile.textContent = p.file;
+    exifLoc.textContent = lc;
+    handsSvg.style.display = isW ? 'block' : 'none';
+  }
+
+  function persistTime() {
+    safeSet(K_H, String(state.h));
+    safeSet(K_M, String(state.m));
+    safeSet(K_S, String(state.s));
+    if (state.syncMetaTime) safeSet(K_MTIME, `${state.ampm} ${state.h}:${String(state.m).padStart(2, '0')}`);
+  }
+
+  function applyTimeString(raw, save = true) {
+    const digits = String(raw || '').replace(/[^\d]/g, '');
+    if (!digits) return false;
+    let hRaw = 12, m = 0;
+    if (digits.length <= 2) { hRaw = parseInt(digits, 10); m = 0; }
+    else if (digits.length === 3) { hRaw = parseInt(digits.slice(0, 1), 10); m = parseInt(digits.slice(1, 3), 10); }
+    else { hRaw = parseInt(digits.slice(0, 2), 10); m = parseInt(digits.slice(2, 4), 10); }
+    if (isNaN(hRaw) || isNaN(m)) return false;
+    if (digits.length >= 4) {
+      if (hRaw >= 12 && hRaw <= 23) state.ampm = '오후';
+      else if (hRaw >= 0 && hRaw <= 11) state.ampm = '오전';
+    }
+    let h = hRaw % 12; if (h === 0) h = 12;
+    m = Math.max(0, Math.min(59, m));
+    state.h = h; state.m = m;
+    if (save) persistTime();
+    renderClock();
+    return true;
+  }
+
+  function openPhoto(idx) {
+    currentIdx = Math.max(0, Math.min(PHOTOS.length - 1, idx));
+    mainImg.src = PHOTOS[currentIdx].src;
+    scale = 1; tx = 0; ty = 0; applyTransform(false);
+    renderViewerMeta();
+    Array.from(thumbStrip.children).forEach((el, i) => {
+      el.classList.toggle('active', i === currentIdx);
+    });
+    const activeThumb = thumbStrip.children[currentIdx];
+    if (activeThumb && activeThumb.scrollIntoView) {
+      activeThumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+    gridView.classList.add('hidden');
+    viewerView.classList.remove('hidden');
+  }
+
+  document.getElementById('backBtn').addEventListener('click', () => {
+    viewerView.classList.add('hidden');
+    gridView.classList.remove('hidden');
+  });
+
+  // ===== Pinch-to-Zoom, Pan, Swipe Left/Right, Double-Tap =====
+  const stage = document.getElementById('stage');
+  const wrap = document.getElementById('canvasWrap');
+  const topBar = document.getElementById('topBar');
+  const bottomDock = document.getElementById('bottomDock');
+
+  let scale = 1, tx = 0, ty = 0;
+  let chromeHidden = false;
+  let activePointers = new Map();
+  let lastPinchDist = 0, lastCenter = null, dragStart = null;
+  let lastTapAt = 0, tapTimer = null;
+
+  function applyTransform(animate = false) {
+    wrap.style.transition = animate ? 'transform .22s cubic-bezier(.2,.85,.35,1)' : 'none';
+    wrap.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+  }
+  function clampPan() {
+    if (scale <= 1.01) { scale = 1; tx = 0; ty = 0; return; }
+    const maxX = (wrap.offsetWidth * (scale - 1)) / 2;
+    const maxY = (wrap.offsetHeight * (scale - 1)) / 2 + (window.innerHeight - wrap.offsetHeight) / 4;
+    tx = Math.max(-maxX, Math.min(maxX, tx));
+    ty = Math.max(-maxY, Math.min(maxY, ty));
+  }
+  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function mid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+
+  stage.addEventListener('pointerdown', (e) => {
+    stage.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) dragStart = { x: e.clientX, y: e.clientY, tx, ty, moved: false };
+    else if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      lastPinchDist = dist(pts[0], pts[1]);
+      lastCenter = mid(pts[0], pts[1]);
+      if (dragStart) dragStart.moved = true;
+    }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const d = dist(pts[0], pts[1]);
+      const c = mid(pts[0], pts[1]);
+      if (lastPinchDist > 0) {
+        scale = Math.max(1, Math.min(5, scale * (d / lastPinchDist)));
+        tx += (c.x - lastCenter.x);
+        ty += (c.y - lastCenter.y);
+        clampPan();
+        applyTransform(false);
+      }
+      lastPinchDist = d; lastCenter = c;
+    } else if (activePointers.size === 1 && dragStart) {
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (Math.hypot(dx, dy) > 8) dragStart.moved = true;
+      if (scale > 1.02) {
+        tx = dragStart.tx + dx;
+        ty = dragStart.ty + dy;
+        clampPan();
+        applyTransform(false);
+      } else {
+        tx = dx * 0.35;
+        applyTransform(false);
+      }
+    }
+  });
+  function onPointerEnd(e) {
+    const wasSingle = activePointers.size === 1;
+    const moved = dragStart ? dragStart.moved : true;
+    const dx = dragStart ? (e.clientX - dragStart.x) : 0;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) { lastPinchDist = 0; lastCenter = null; }
+    if (wasSingle && moved && scale <= 1.02) {
+      if (dx < -55 && currentIdx < PHOTOS.length - 1) openPhoto(currentIdx + 1);
+      else if (dx > 55 && currentIdx > 0) openPhoto(currentIdx - 1);
+      else { tx = 0; applyTransform(true); }
+    } else if (wasSingle && !moved) {
+      const now = Date.now();
+      if (now - lastTapAt < 280) {
+        clearTimeout(tapTimer);
+        if (scale > 1.2) { scale = 1; tx = 0; ty = 0; }
+        else { scale = 2.8; tx = 0; ty = 0; }
+        applyTransform(true);
+      } else {
+        tapTimer = setTimeout(() => {
+          chromeHidden = !chromeHidden;
+          topBar.classList.toggle('hidden', chromeHidden);
+          bottomDock.classList.toggle('hidden', chromeHidden);
+        }, 220);
+      }
+      lastTapAt = now;
+    }
+    if (activePointers.size === 0) dragStart = null;
+  }
+  stage.addEventListener('pointerup', onPointerEnd);
+  stage.addEventListener('pointercancel', onPointerEnd);
+
+  // ===== Fake Toolbar & EXIF =====
+  const likeBtn = document.getElementById('likeBtn');
+  likeBtn.addEventListener('click', () => {
+    likeBtn.classList.toggle('liked');
+    likeBtn.querySelector('svg').setAttribute('fill', likeBtn.classList.contains('liked') ? 'currentColor' : 'none');
+  });
+  const infoBackdrop = document.getElementById('infoBackdrop');
+  const infoSheet = document.getElementById('infoSheet');
+  function closeInfo() { infoBackdrop.classList.remove('open'); infoSheet.classList.remove('open'); }
+  document.getElementById('infoBtn').addEventListener('click', () => { infoBackdrop.classList.add('open'); infoSheet.classList.add('open'); });
+  infoBackdrop.addEventListener('click', closeInfo);
+
+  // ===== Secret Triggers (Works from BOTH Grid AND Viewer!) =====
+  function bindLongPress(el, ms = 500) {
+    let t = null;
+    const start = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
+        openSecret();
+      }, ms);
+    };
+    const cancel = () => clearTimeout(t);
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', cancel);
+    el.addEventListener('pointercancel', cancel);
+    el.addEventListener('pointerleave', cancel);
+  }
+  bindLongPress(document.getElementById('shareBtn'), 500);
+  bindLongPress(document.getElementById('trashBtn'), 500);
+  bindLongPress(document.getElementById('headerSecretTrigger'), 650);
+  bindLongPress(document.getElementById('gtabSearch'), 500);
+  bindLongPress(document.getElementById('gridSelectBtn'), 500);
+
+  // ===== Secret Zero-Scroll Thumb Keypad =====
+  const secretBackdrop = document.getElementById('secretBackdrop');
+  const kpBufferEl = document.getElementById('kpBuffer');
+  const advPanel = document.getElementById('advPanel');
+  const advToggleBtn = document.getElementById('advToggleBtn');
+  const metaDateInput = document.getElementById('metaDateInput');
+  const metaTimeInput = document.getElementById('metaTimeInput');
+  const metaLocInput = document.getElementById('metaLocInput');
+  const roomInput = document.getElementById('roomInput');
+  const remoteStatus = document.getElementById('remoteStatus');
+  let kpBuf = '';
+
+  function renderKpBuf() {
+    if (!kpBuf) { kpBufferEl.textContent = ''; return; }
+    if (kpBuf.length <= 2) kpBufferEl.textContent = `입력 ${kpBuf}`;
+    else kpBufferEl.textContent = `${kpBuf.slice(0, -2)}:${kpBuf.slice(-2)}`;
+  }
+  function openSecret() {
+    kpBuf = ''; renderKpBuf();
+    metaDateInput.value = state.metaDate;
+    metaTimeInput.value = state.metaTime;
+    metaLocInput.value = state.metaLoc;
+    roomInput.value = state.room;
+    advPanel.classList.remove('open');
+    renderClock();
+    secretBackdrop.classList.add('open');
+  }
+  function closeSecret() {
+    const md = metaDateInput.value.trim(); if (md) { state.metaDate = md; safeSet(K_DATE, md); }
+    const mt = metaTimeInput.value.trim();
+    if (!state.syncMetaTime && mt) { state.metaTime = mt; safeSet(K_MTIME, mt); }
+    const ml = metaLocInput.value.trim(); if (ml) { state.metaLoc = ml; safeSet(K_LOC, ml); }
+    const rm = roomInput.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+    if (rm !== state.room) { state.room = rm; safeSet(K_ROOM, rm); connectRemote(); }
+    renderClock();
+    secretBackdrop.classList.remove('open');
+  }
+  document.getElementById('secretDone').addEventListener('click', closeSecret);
+  secretBackdrop.addEventListener('click', (e) => { if (e.target === secretBackdrop) closeSecret(); });
+  advToggleBtn.addEventListener('click', () => {
+    const isOpen = advPanel.classList.toggle('open');
+    advToggleBtn.textContent = isOpen ? '고급 설정 접기 ▴' : '촬영 날짜 · 위치 · 초침 · 원격 설정 ▾';
+  });
+  document.querySelectorAll('#keypad .kp-btn[data-d]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (kpBuf.length >= 4) return;
+      kpBuf += btn.dataset.d; renderKpBuf();
+      if (kpBuf.length === 4) {
+        applyTimeString(kpBuf, true);
+        kpBuf = ''; renderKpBuf();
+        setTimeout(closeSecret, 140);
+      }
+    });
+  });
+  document.getElementById('kpDel').addEventListener('click', () => { kpBuf = kpBuf.slice(0, -1); renderKpBuf(); });
+  document.getElementById('kpOk').addEventListener('click', () => {
+    if (kpBuf) { applyTimeString(kpBuf, true); kpBuf = ''; renderKpBuf(); }
+    closeSecret();
+  });
+  document.querySelectorAll('.chip[data-t]').forEach(btn => {
+    btn.addEventListener('click', () => { applyTimeString(btn.dataset.t, true); setTimeout(closeSecret, 120); });
+  });
+  document.getElementById('nowChip').addEventListener('click', () => {
+    const d = new Date();
+    state.ampm = d.getHours() >= 12 ? '오후' : '오전';
+    let h = d.getHours() % 12; if (h === 0) h = 12;
+    state.h = h; state.m = d.getMinutes(); state.s = d.getSeconds();
+    persistTime(); renderClock();
+    setTimeout(closeSecret, 120);
+  });
+  syncMetaToggle.addEventListener('click', () => {
+    state.syncMetaTime = !state.syncMetaTime;
+    safeSet(K_SYNC_META, state.syncMetaTime ? '1' : '0');
+    renderClock();
+  });
+  secToggle.addEventListener('click', () => {
+    state.showSec = !state.showSec;
+    safeSet(K_SHOW_SEC, state.showSec ? '1' : '0');
+    renderClock();
+  });
+
+  // ===== Optional Remote Control =====
+  let sse = null;
+  function connectRemote() {
+    if (sse) { try { sse.close(); } catch (_) {} sse = null; }
+    if (!state.room) { remoteStatus.textContent = '방 코드 없음 (오프라인 수동 모드)'; return; }
+    if (typeof EventSource === 'undefined') { remoteStatus.textContent = '이 환경에선 오프라인 수동 모드'; return; }
+    try {
+      sse = new EventSource(`${RELAY_BASE}/${TOPIC_PREFIX}${state.room}/sse?since=10m`);
+      sse.onopen = () => { remoteStatus.textContent = `원격 연결됨 (방: ${state.room})`; };
+      sse.onmessage = (ev) => {
+        try {
+          const outer = JSON.parse(ev.data);
+          if (outer && outer.event === 'message' && outer.message) applyTimeString(outer.message, true);
+        } catch (_) {}
+      };
+      sse.onerror = () => { remoteStatus.textContent = '오프라인 수동 모드'; };
+    } catch (_) { remoteStatus.textContent = '오프라인 수동 모드'; }
+  }
+
+  loadState();
+  loadUrlParams();
+  renderClock();
+  if (state.room) connectRemote();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -113,6 +113,9 @@
     inset: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 18px);
   }
   .photo-grid {
     display: grid;
@@ -798,28 +801,60 @@
   const K_ROOM = 'wt_room';
   const K_SYNC_META = 'wt_sync_meta';
 
-  // Full edge-to-edge 5-column iOS 26 library (45 tiles = 9 full rows; daily photos cycled naturally + 1 watch photo at row 6 col 3)
+  // Full edge-to-edge 5-column iOS 26 library (85 tiles = 17 full rows; 19 distinct daily photos + 1 watch photo at row 6 col 3)
   const DAILY = [
-    { src: 'daily-1.jpg',  date: '2026년 12월 14일', time: '오후 2:05',  file: 'IMG_4781.JPG', loc: '안산시 단원구' },
-    { src: 'daily-2.jpg',  date: '2026년 12월 16일', time: '오후 4:42',  file: 'IMG_4788.JPG', loc: '안산시 상록구' },
-    { src: 'daily-3.jpg',  date: '2026년 12월 18일', time: '오전 11:20', file: 'IMG_4793.JPG', loc: '안산시 단원구' },
-    { src: 'daily-4.jpg',  date: '2026년 12월 19일', time: '오후 6:51',  file: 'IMG_4799.JPG', loc: '안산시 고잔동' },
-    { src: 'daily-5.jpg',  date: '2026년 12월 21일', time: '오후 5:14',  file: 'IMG_4802.JPG', loc: '서울 영등포구' },
-    { src: 'daily-6.jpg',  date: '2026년 12월 23일', time: '오후 3:08',  file: 'IMG_4806.JPG', loc: '안산시 단원구' },
-    { src: 'daily-7.jpg',  date: '2026년 12월 26일', time: '오후 8:32',  file: 'IMG_4809.JPG', loc: '안산시 상록구' },
-    { src: 'daily-8.jpg',  date: '2026년 12월 28일', time: '오전 10:15', file: 'IMG_4815.JPG', loc: '안산시 단원구' },
-    { src: 'daily-9.jpg',  date: '2026년 12월 28일', time: '오후 1:47',  file: 'IMG_4819.JPG', loc: '안산시 고잔동' },
-    { src: 'daily-10.jpg', date: '2026년 12월 29일', time: '오후 3:29',  file: 'IMG_4824.JPG', loc: '안산시 단원구' },
-    { src: 'daily-11.jpg', date: '2026년 12월 29일', time: '오후 4:06',  file: 'IMG_4828.JPG', loc: '안산시 상록구' }
+    { src: 'daily-1.jpg',  date: '2026년 11월 24일', time: '오후 2:05',  loc: '안산시 단원구' },
+    { src: 'daily-2.jpg',  date: '2026년 11월 27일', time: '오후 4:42',  loc: '안산시 상록구' },
+    { src: 'daily-3.jpg',  date: '2026년 11월 29일', time: '오전 11:20', loc: '안산시 단원구' },
+    { src: 'daily-4.jpg',  date: '2026년 12월 2일',  time: '오후 6:51',  loc: '안산시 고잔동' },
+    { src: 'daily-5.jpg',  date: '2026년 12월 5일',  time: '오후 5:14',  loc: '서울 영등포구' },
+    { src: 'daily-6.jpg',  date: '2026년 12월 7일',  time: '오후 3:08',  loc: '안산시 단원구' },
+    { src: 'daily-7.jpg',  date: '2026년 12월 9일',  time: '오후 8:32',  loc: '안산시 상록구' },
+    { src: 'daily-8.jpg',  date: '2026년 12월 11일', time: '오전 10:15', loc: '안산시 단원구' },
+    { src: 'daily-9.jpg',  date: '2026년 12월 13일', time: '오후 1:47',  loc: '안산시 고잔동' },
+    { src: 'daily-10.jpg', date: '2026년 12월 15일', time: '오후 3:29',  loc: '안산시 단원구' },
+    { src: 'daily-11.jpg', date: '2026년 12월 17일', time: '오후 4:06',  loc: '안산시 상록구' },
+    { src: 'daily-12.jpg', date: '2026년 12월 19일', time: '오후 7:12',  loc: '안산시 중앙동' },
+    { src: 'daily-13.jpg', date: '2026년 12월 20일', time: '오후 1:18',  loc: '서울 여의도' },
+    { src: 'daily-14.jpg', date: '2026년 12월 21일', time: '오후 3:44',  loc: '제주 애월' },
+    { src: 'daily-15.jpg', date: '2026년 12월 22일', time: '오후 5:02',  loc: '서울 한강' },
+    { src: 'daily-16.jpg', date: '2026년 12월 24일', time: '오전 9:35',  loc: '안산시 단원구' },
+    { src: 'daily-17.jpg', date: '2026년 12월 25일', time: '오후 9:14',  loc: '서울 반포' },
+    { src: 'daily-18.jpg', date: '2026년 12월 26일', time: '오후 2:55',  loc: '안산시 호수공원' },
+    { src: 'daily-19.jpg', date: '2026년 12월 28일', time: '오후 12:38', loc: '안산시 고잔동' }
   ];
+  // Fixed balanced order so no two identical photos ever sit close in the 5-col grid
   const WATCH_INDEX = 27;
+  const TOTAL_TILES = 85;
   const PHOTOS = [];
-  for (let i = 0; i < 45; i++) {
+  let deck = [];
+  function nextUniqueDaily(rowPrevSet) {
+    if (deck.length < 5) {
+      const fresh = DAILY.map((_, i) => i);
+      // Deterministic pseudo-shuffle so layout stays consistent like a real library
+      for (let i = fresh.length - 1; i > 0; i--) {
+        const j = (i * 7 + PHOTOS.length * 3 + 5) % (i + 1);
+        [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
+      }
+      deck = deck.concat(fresh);
+    }
+    const pickPos = deck.findIndex(idx => !rowPrevSet.has(idx));
+    const idx = deck.splice(pickPos >= 0 ? pickPos : 0, 1)[0];
+    return idx;
+  }
+  const recentSet = new Set();
+  const recentQueue = [];
+  for (let i = 0; i < TOTAL_TILES; i++) {
     if (i === WATCH_INDEX) {
       PHOTOS.push({ src: 'watch.jpg', isWatch: true, date: '2026년 12월 29일', time: '오후 7:23', file: 'IMG_4812.JPG', loc: '안산시 단원구' });
     } else {
-      const base = DAILY[(i * 3 + Math.floor(i / 5)) % DAILY.length];
-      PHOTOS.push({ ...base, file: `IMG_${4750 + i}.JPG` });
+      const dIdx = nextUniqueDaily(recentSet);
+      recentQueue.push(dIdx);
+      recentSet.add(dIdx);
+      if (recentQueue.length > 10) {
+        recentSet.delete(recentQueue.shift());
+      }
+      PHOTOS.push({ ...DAILY[dIdx], file: `IMG_${4710 + i}.JPG` });
     }
   }
   let currentIdx = WATCH_INDEX;
@@ -875,13 +910,17 @@
   PHOTOS.forEach((p, idx) => {
     const cell = document.createElement('div');
     cell.className = 'grid-cell';
-    cell.innerHTML = `<img src="${p.src}" alt="" loading="lazy" />`;
+    if (p.isWatch) {
+      cell.innerHTML = `<img src="${p.src}" alt="" loading="lazy" /><svg viewBox="0 0 1024 1024" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"><g id="gridHourHand" transform="rotate(221.5 511 513)"><polygon points="511,439 518.5,513 513.5,532 508.5,532 503.5,513" fill="#1e2128"/></g><g id="gridMinHand" transform="rotate(138 511 513)"><polygon points="511,405 516.8,513 513,536 509,536 505.2,513" fill="#1e2128"/></g><circle cx="511" cy="513" r="10" fill="#2b2f38"/></svg>`;
+    } else {
+      cell.innerHTML = `<img src="${p.src}" alt="" loading="lazy" />`;
+    }
     cell.addEventListener('click', () => openPhoto(idx));
     photoGrid.appendChild(cell);
 
     const th = document.createElement('div');
     th.className = 'thumb-item';
-    th.innerHTML = `<img src="${p.src}" alt="" />`;
+    th.innerHTML = `<img src="${p.src}" alt="" loading="lazy" />`;
     th.addEventListener('click', () => openPhoto(idx));
     thumbStrip.appendChild(th);
   });
@@ -910,6 +949,10 @@
     minuteHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 511 513)`);
     secondHand.setAttribute('transform', `rotate(${secDeg.toFixed(2)} 511 513)`);
     secondHand.style.display = state.showSec ? 'inline' : 'none';
+    const gHour = document.getElementById('gridHourHand');
+    const gMin = document.getElementById('gridMinHand');
+    if (gHour) gHour.setAttribute('transform', `rotate(${hourDeg.toFixed(2)} 511 513)`);
+    if (gMin) gMin.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 511 513)`);
 
     const hh = String(state.h).padStart(2, '0');
     const mm = String(state.m).padStart(2, '0');

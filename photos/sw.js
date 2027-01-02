@@ -1,4 +1,4 @@
-const CACHE_NAME = 'photos-pwa-v2';
+const CACHE_NAME = 'photos-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,15 @@ const ASSETS = [
   './daily-8.jpg',
   './daily-9.jpg',
   './daily-10.jpg',
-  './daily-11.jpg'
+  './daily-11.jpg',
+  './daily-12.jpg',
+  './daily-13.jpg',
+  './daily-14.jpg',
+  './daily-15.jpg',
+  './daily-16.jpg',
+  './daily-17.jpg',
+  './daily-18.jpg',
+  './daily-19.jpg'
 ];
 
 self.addEventListener('install', (event) => {
